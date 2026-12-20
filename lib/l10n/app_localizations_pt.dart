@@ -520,6 +520,17 @@ class SPt extends S {
       'A sua estadia já terminou. Obrigado por ter ficado connosco!';
 
   @override
+  String get guest_access_other_device_title =>
+      'Reserva aberta noutro dispositivo';
+
+  @override
+  String get guest_access_other_device_message =>
+      'Esta reserva foi aberta com o mesmo código noutro telemóvel e já não está disponível neste. Para continuar aqui, introduza novamente o código de reserva. Se o fizer, o outro dispositivo perderá o acesso.';
+
+  @override
+  String get guest_access_other_device_action => 'Entendido';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'Esta reserva foi cancelada. Se acha que se trata de um erro, contacte a receção.';
 

@@ -519,6 +519,17 @@ class SFr extends S {
       'Votre séjour est déjà terminé. Merci d\'avoir séjourné chez nous !';
 
   @override
+  String get guest_access_other_device_title =>
+      'Réservation ouverte sur un autre appareil';
+
+  @override
+  String get guest_access_other_device_message =>
+      'Cette réservation a été ouverte avec le même code sur un autre téléphone et n\'est plus disponible sur celui-ci. Pour continuer ici, saisissez à nouveau le code de réservation. L\'autre appareil perdra alors l\'accès.';
+
+  @override
+  String get guest_access_other_device_action => 'Compris';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'Cette réservation a été annulée. Si vous pensez qu\'il s\'agit d\'une erreur, contactez la réception.';
 

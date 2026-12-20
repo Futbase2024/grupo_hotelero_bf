@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/config/supabase_config.dart';
 import '../../../../../core/services/crashlytics_service.dart';
-import '../../../../auth/data/services/guest_session_service.dart';
 import '../../domain/entities/guest_entity.dart';
 import '../../domain/repositories/checkin_repository.dart';
 
@@ -21,48 +20,30 @@ class CheckinRepositoryImpl implements CheckinRepository {
   /// niegan el acceso.
   ///
   /// El huésped entra siempre con una sesión anónima y el código de reserva es
-  /// la credencial: si la reserva es de otra sesión (otro móvil,
-  /// reinstalación), se vuelve a canjear el código con `claim_booking_by_code`,
-  /// que la pasa a esta sesión y traslada el chat y las notificaciones. Ya no
-  /// se usan cuentas con el email del huésped ni una contraseña común
-  /// (R10, 2026-12-20).
+  /// la credencial (R10, 2026-12-20). Si la reserva es de otra sesión (se ha
+  /// canjeado el código en otro móvil), NO se vuelve a canjear en silencio:
+  /// eso le quitaría la reserva al otro dispositivo sin avisar. Se lanza
+  /// [kBookingOnOtherDeviceError]; la pantalla revalida la sesión y la app pide
+  /// el código avisando de que el otro dispositivo perderá el acceso.
   Future<void> _ensurePrimaryGuestUserId(String bookingId) async {
-    // 1. Sesión (anónima si no hay ninguna)
-    var userId = _userId;
+    final userId = _userId;
     if (userId == null) {
-      debugPrint('🔐 [_ensurePrimaryGuestUserId] Creando sesión anónima...');
-      final anonSession = await _client.auth.signInAnonymously();
-      userId = anonSession.user?.id;
-    }
-    if (userId == null) {
-      throw Exception('No se pudo crear sesión para el huésped');
+      throw Exception(kBookingOnOtherDeviceError);
     }
 
-    // 2. ¿La reserva ya es de esta sesión? Si es de otra, RLS no deja leerla y
-    //    llega null.
+    // Si la reserva es de otra sesión, RLS no deja leerla y llega null.
     final booking = await _client
         .from('bookings')
-        .select('primary_guest_user_id, booking_code')
+        .select('primary_guest_user_id')
         .eq('id', bookingId)
         .maybeSingle();
 
     if (booking?['primary_guest_user_id'] == userId) {
-      debugPrint('✅ [_ensurePrimaryGuestUserId] La reserva ya es de esta sesión');
       return;
     }
 
-    // 3. Volver a canjear el código (el de la reserva o el guardado al entrar)
-    final bookingCode = booking?['booking_code'] as String? ??
-        await GuestSessionService.instance.getSavedBookingCode();
-    if (bookingCode == null || bookingCode.isEmpty) {
-      throw Exception('No se pudo vincular la reserva: falta el código de reserva');
-    }
-
-    debugPrint('🔑 [_ensurePrimaryGuestUserId] Canjeando el código para vincular la reserva a $userId');
-    await _client.rpc(
-      'claim_booking_by_code',
-      params: {'p_code': bookingCode.toUpperCase().trim()},
-    );
+    debugPrint('📱 [_ensurePrimaryGuestUserId] La reserva no es de esta sesión (otro dispositivo)');
+    throw Exception(kBookingOnOtherDeviceError);
   }
 
   @override

@@ -1,5 +1,9 @@
 import '../entities/guest_entity.dart';
 
+/// Mensaje del error de check-in cuando la reserva se ha abierto en otro
+/// dispositivo (ya no es de esta sesión).
+const kBookingOnOtherDeviceError = 'booking_on_other_device';
+
 /// Contrato del repositorio de check-in
 abstract class CheckinRepository {
   /// Obtiene los datos de la reserva para el check-in

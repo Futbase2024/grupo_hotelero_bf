@@ -13,6 +13,7 @@ import 'package:bf_stay/features/guest/checkin/presentation/bloc/checkin_state.d
 import 'package:bf_stay/features/guest/checkin/presentation/widgets/guest_form_card.dart';
 import 'package:bf_stay/features/guest/checkin/presentation/widgets/document_upload_sheet.dart';
 import 'package:bf_stay/features/guest/checkin/domain/entities/guest_entity.dart';
+import 'package:bf_stay/features/guest/checkin/domain/repositories/checkin_repository.dart';
 import 'package:bf_stay/features/guest/traveller_register/presentation/screens/traveller_wizard_view.dart';
 
 /// Pantalla de Check-in para huespedes con gestion de multiples huespedes
@@ -86,6 +87,12 @@ class _CheckinScreenState extends State<CheckinScreen> {
   }
 
   void _handleStateChange(BuildContext context, CheckinState state) {
+    // La reserva se ha abierto en otro dispositivo: se revalida la sesión, que
+    // se cierra y lleva a la pantalla del código con el aviso.
+    if (state is CheckinError && state.message.contains(kBookingOnOtherDeviceError)) {
+      context.read<AuthBloc>().add(const AuthCheckRequested());
+      return;
+    }
     if (state is CheckinDocumentUploadError) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

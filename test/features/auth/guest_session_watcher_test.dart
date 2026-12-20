@@ -159,6 +159,9 @@ class _FakeAuthRepository implements AuthRepository {
 
   Future<void> dispose() => _sessionChanges.close();
 
+  @override
+  Future<bool> consumeGuestAccessLostNotice() async => false;
+
   // El resto del contrato (login, logout...) no se usa en estos tests.
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

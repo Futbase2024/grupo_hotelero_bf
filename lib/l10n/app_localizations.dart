@@ -1035,6 +1035,24 @@ abstract class S {
   /// **'Tu estancia ya ha finalizado. ¡Gracias por alojarte con nosotros!'**
   String get auth_booking_error_stay_finished;
 
+  /// No description provided for @guest_access_other_device_title.
+  ///
+  /// In es, this message translates to:
+  /// **'Reserva abierta en otro dispositivo'**
+  String get guest_access_other_device_title;
+
+  /// No description provided for @guest_access_other_device_message.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta reserva se ha abierto con el mismo código en otro móvil y ya no está disponible en este. Para seguir aquí, vuelve a introducir el código de reserva. Si lo haces, el otro dispositivo perderá el acceso.'**
+  String get guest_access_other_device_message;
+
+  /// No description provided for @guest_access_other_device_action.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get guest_access_other_device_action;
+
   /// No description provided for @auth_booking_error_booking_cancelled.
   ///
   /// In es, this message translates to:

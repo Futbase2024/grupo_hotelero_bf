@@ -518,6 +518,17 @@ class SIt extends S {
       'Il tuo soggiorno è già terminato. Grazie per aver soggiornato da noi!';
 
   @override
+  String get guest_access_other_device_title =>
+      'Prenotazione aperta su un altro dispositivo';
+
+  @override
+  String get guest_access_other_device_message =>
+      'Questa prenotazione è stata aperta con lo stesso codice su un altro telefono e non è più disponibile su questo. Per continuare qui, inserisci di nuovo il codice di prenotazione. In tal caso, l\'altro dispositivo perderà l\'accesso.';
+
+  @override
+  String get guest_access_other_device_action => 'Ho capito';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'Questa prenotazione è stata annullata. Se pensi che si tratti di un errore, contatta la reception.';
 

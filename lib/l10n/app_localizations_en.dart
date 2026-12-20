@@ -516,6 +516,17 @@ class SEn extends S {
       'Your stay has already ended. Thank you for staying with us!';
 
   @override
+  String get guest_access_other_device_title =>
+      'Booking opened on another device';
+
+  @override
+  String get guest_access_other_device_message =>
+      'This booking has been opened with the same code on another phone and is no longer available on this one. To keep using it here, enter the booking code again. If you do, the other device will lose access.';
+
+  @override
+  String get guest_access_other_device_action => 'Got it';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'This booking has been cancelled. If you think this is a mistake, please contact reception.';
 

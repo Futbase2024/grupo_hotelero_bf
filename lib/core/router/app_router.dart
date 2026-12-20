@@ -153,8 +153,13 @@ class AppRouter {
         // Si está cargando, no redirigir
         if (isAuthenticating) return null;
 
-        // Si no está autenticado y trata de acceder a ruta protegida
+        // Si no está autenticado y trata de acceder a ruta protegida. Si la
+        // reserva se ha abierto en otro dispositivo, a la pantalla del código,
+        // que lo avisa.
         if (!isAuthenticated && !isPublicRoute) {
+          if (authState is AuthUnauthenticated && authState.accessLostOnOtherDevice) {
+            return AppRoutes.bookingAccess;
+          }
           return AppRoutes.publicHome;
         }
 

@@ -87,6 +87,10 @@ class AuthRepositoryImpl implements AuthRepository {
       } else {
         // La reserva ya no es válida, limpiar sesión
         debugPrint('⚠️ [getCurrentUser] Reserva ya no válida, limpiando sesión');
+        if (await _isBookingOnOtherDevice(guestSession)) {
+          debugPrint('📱 [getCurrentUser] La reserva se ha abierto en otro dispositivo');
+          await _guestSession.markAccessLostOnOtherDevice();
+        }
         await _guestSession.clearSession();
         return null;
       }
@@ -214,6 +218,36 @@ class AuthRepositoryImpl implements AuthRepository {
     return user;
   }
 
+  /// Si la reserva guardada ha dejado de ser de este dispositivo antes de
+  /// terminar la estancia: lo normal es que se haya canjeado el código en otro
+  /// móvil (la reserva pasa a esa sesión).
+  ///
+  /// Sin titular propio las políticas RLS ocultan la reserva. Si aún se puede
+  /// leer (p. ej. `checked_out`), sigue siendo nuestra y es un fin de estancia
+  /// normal. Si no se puede leer y la estancia no ha terminado según la fecha
+  /// guardada, se trata como "abierta en otro dispositivo" (también cubre una
+  /// cancelación; al volver a canjear el código el servidor lo dirá).
+  Future<bool> _isBookingOnOtherDevice(GuestSession session) async {
+    if (DateTime.now().isAfter(session.checkoutDate.add(const Duration(days: 1)))) {
+      return false;
+    }
+    try {
+      final visible = await _supabase
+          .from(SupabaseTables.bookings)
+          .select('id')
+          .eq('id', session.bookingId)
+          .maybeSingle();
+      return visible == null;
+    } catch (e) {
+      debugPrint('⚠️ [AuthRepository] No se pudo comprobar la reserva: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> consumeGuestAccessLostNotice() =>
+      _guestSession.consumeAccessLostOnOtherDevice();
+
   /// Garantiza que hay sesión antes de reclamar una reserva.
   ///
   /// `claim_booking_by_code` vincula la reserva a `auth.uid()`, así que sin
@@ -321,8 +355,10 @@ class AuthRepositoryImpl implements AuthRepository {
       // El huésped entra SIEMPRE con una sesión anónima: el código de reserva
       // es la credencial. Ya no se crean ni se abren cuentas con el email del
       // huésped y una contraseña común (R10, 2026-12-20). Si la reserva era de
-      // otra sesión (otro móvil, reinstalación), el RPC la pasa a esta y
-      // traslada el chat y las notificaciones de esa reserva.
+      // otra sesión (otro móvil, reinstalación), el RPC la pasa a esta y el
+      // otro dispositivo pierde el acceso (lo avisa al revalidar su sesión).
+      // Varios dispositivos a la vez: versión 1.0.57
+      // (.claude/plans/guest_multi_device_plan.md).
       debugPrint('📋 [loginWithBookingCode] Buscando reserva...');
       await _ensureAnonymousSession();
 
