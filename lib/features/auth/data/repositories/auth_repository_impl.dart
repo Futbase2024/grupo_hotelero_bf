@@ -318,8 +318,11 @@ class AuthRepositoryImpl implements AuthRepository {
       // actual. Antes se consultaba `bookings` directamente, lo que obligaba a
       // tener una política RLS que dejaba toda la tabla legible por cualquiera.
       //
-      // Requiere sesión: primero se crea una anónima, y si la reserva tiene
-      // email se cambia a la cuenta del huésped y se revincula.
+      // El huésped entra SIEMPRE con una sesión anónima: el código de reserva
+      // es la credencial. Ya no se crean ni se abren cuentas con el email del
+      // huésped y una contraseña común (R10, 2026-12-20). Si la reserva era de
+      // otra sesión (otro móvil, reinstalación), el RPC la pasa a esta y
+      // traslada el chat y las notificaciones de esa reserva.
       debugPrint('📋 [loginWithBookingCode] Buscando reserva...');
       await _ensureAnonymousSession();
 
@@ -337,53 +340,9 @@ class AuthRepositoryImpl implements AuthRepository {
       final DateTime checkinDate = DateTime.parse(bookingResponse['checkin_date'] as String);
       final DateTime checkoutDate = DateTime.parse(bookingResponse['checkout_date'] as String);
 
-      // 🔑 Crear/login usuario con email del huésped
-      // Contraseña genérica para todos los huéspedes (acceso protegido por booking_code)
-      const String guestPassword = 'BFGuest2024!';
-      String? supabaseUserId;
-
-      if (guestEmail.isNotEmpty) {
-        debugPrint('🔐 [loginWithBookingCode] Intentando login con email: $guestEmail');
-
-        // Intentar login primero
-        try {
-          final response = await _supabase.auth.signInWithPassword(
-            email: guestEmail,
-            password: guestPassword,
-          );
-          supabaseUserId = response.user?.id;
-          debugPrint('✅ [loginWithBookingCode] Login exitoso: $supabaseUserId');
-        } catch (e) {
-          debugPrint('⚠️ [loginWithBookingCode] Login falló, intentando registro: $e');
-
-          // Si falla, intentar registro
-          try {
-            final response = await _supabase.auth.signUp(
-              email: guestEmail,
-              password: guestPassword,
-            );
-            supabaseUserId = response.user?.id;
-            debugPrint('✅ [loginWithBookingCode] Registro exitoso: $supabaseUserId');
-          } catch (signUpError) {
-            debugPrint('⚠️ [loginWithBookingCode] Registro falló, usando sesión anónima: $signUpError');
-          }
-        }
-      }
-
-      // Si no hay email o falló login/registro, seguimos con la sesión anónima
-      // que ya se creó antes de reclamar la reserva.
-      supabaseUserId ??= _supabase.auth.currentUser?.id;
-
-      // Si el login con email cambió el usuario, hay que revincular la reserva:
-      // la reclamó el usuario anónimo inicial, no este.
-      if (supabaseUserId != null) {
-        try {
-          await _claimBooking(code: bookingCode);
-          debugPrint('✅ [loginWithBookingCode] Reserva vinculada a $supabaseUserId');
-        } catch (e) {
-          debugPrint('⚠️ [loginWithBookingCode] Error revinculando la reserva: $e');
-        }
-      }
+      // La reserva ya está vinculada a la sesión actual (anónima).
+      final String? supabaseUserId = _supabase.auth.currentUser?.id;
+      debugPrint('✅ [loginWithBookingCode] Reserva vinculada a $supabaseUserId');
 
       // Guardar sesión local
       await _guestSession.saveSession(
@@ -446,9 +405,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
     try {
       // La sesión debe existir antes de reclamar la reserva: el RPC vincula la
-      // reserva a `auth.uid()`.
-      final anonSession = await _supabase.auth.signInAnonymously();
-      final userId = anonSession.user!.id;
+      // reserva a `auth.uid()`. Se reutiliza la sesión actual si la hay.
+      await _ensureAnonymousSession();
+      final userId = _supabase.auth.currentUser!.id;
 
       // Validación completa en el servidor (código, estado, checkout y email).
       // Lanza `booking_not_found`, `code_expired` o `email_mismatch`, que es lo
@@ -462,12 +421,9 @@ class AuthRepositoryImpl implements AuthRepository {
         email: normalizedEmail,
       );
 
-      // Asignar rol de guest al usuario
-      await _supabase.from(SupabaseTables.userRoles).upsert({
-        'user_id': userId,
-        'role': 'guest',
-        'property_id': bookingResponse['property_id'],
-      });
+      // Ya no se escribe en `user_roles`: desde el 2026-10-20 los clientes no
+      // tienen permiso de escritura en esa tabla (cierre de la escalada a
+      // admin) y el upsert hacía fallar este login.
 
       // Usuario completo (con el estado del check-in); ver loginWithBookingCode
       return await _getCurrentUserOrNull() ??

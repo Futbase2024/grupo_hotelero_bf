@@ -141,6 +141,13 @@ class GuestSessionService {
   /// Obtiene el ID de usuario de Supabase actual
   String? get currentSupabaseUserId => _supabase.auth.currentUser?.id;
 
+  /// Código de reserva guardado al entrar, sin efectos secundarios (no crea
+  /// sesión ni migra datos, a diferencia de [getSession]).
+  Future<String?> getSavedBookingCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyBookingCode);
+  }
+
   /// Obtiene la sesión actual del huésped
   Future<GuestSession?> getSession() async {
     final prefs = await SharedPreferences.getInstance();

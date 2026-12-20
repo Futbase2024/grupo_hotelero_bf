@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/config/supabase_config.dart';
 import '../../../../../core/services/crashlytics_service.dart';
+import '../../../../auth/data/services/guest_session_service.dart';
 import '../../domain/entities/guest_entity.dart';
 import '../../domain/repositories/checkin_repository.dart';
 
@@ -15,195 +16,53 @@ class CheckinRepositoryImpl implements CheckinRepository {
   /// Bucket de storage para documentos de huéspedes
   static const String _documentsBucket = 'guest-documents';
 
-  /// Contraseña genérica para cuentas de huéspedes
-  /// Todos los huéspedes usan la misma contraseña ya que el acceso está protegido por booking_code
-  static const String _guestPassword = 'BFGuest2024!';
-
-  /// Asegura que el usuario está autenticado y el primary_guest_user_id está asignado
-  /// Crea una cuenta con el email del huésped si no existe
-  /// Lanza excepción si no se puede asegurar la autenticación
+  /// Asegura que hay sesión y que la reserva está vinculada a ella
+  /// (`primary_guest_user_id`), sin la cual las políticas RLS del check-in
+  /// niegan el acceso.
+  ///
+  /// El huésped entra siempre con una sesión anónima y el código de reserva es
+  /// la credencial: si la reserva es de otra sesión (otro móvil,
+  /// reinstalación), se vuelve a canjear el código con `claim_booking_by_code`,
+  /// que la pasa a esta sesión y traslada el chat y las notificaciones. Ya no
+  /// se usan cuentas con el email del huésped ni una contraseña común
+  /// (R10, 2026-12-20).
   Future<void> _ensurePrimaryGuestUserId(String bookingId) async {
-    // 1. Obtener datos de la reserva (incluye email del huésped)
-    final booking = await _client
-        .from('bookings')
-        .select('primary_guest_user_id, booking_code, guest_email')
-        .eq('id', bookingId)
-        .single();
-
-    final guestEmail = booking['guest_email'] as String?;
-    final currentPrimaryId = booking['primary_guest_user_id'] as String?;
-    final currentUserId = _userId;
-
-    debugPrint('📋 [_ensurePrimaryGuestUserId] Email: $guestEmail, CurrentUser: $currentUserId, PrimaryId: $currentPrimaryId');
-
-    // 2. Verificar si ya estamos autenticados como el usuario correcto
-    if (currentUserId != null && currentUserId == currentPrimaryId) {
-      debugPrint('✅ [_ensurePrimaryGuestUserId] Ya autenticado como el usuario correcto');
-      return;
-    }
-
-    // 3. Si hay un primary_guest_user_id pero no somos ese usuario, necesitamos
-    //    hacer login con el email del huésped para obtener ese ID
-    if (currentPrimaryId != null && guestEmail != null && guestEmail.isNotEmpty) {
-      debugPrint('🔄 [_ensurePrimaryGuestUserId] Reserva ya tiene primary_guest_user_id, intentando login con email del huésped');
-      await _signInGuestAndVerify(bookingId, guestEmail, booking['booking_code'] as String, currentPrimaryId);
-      return;
-    }
-
-    // 4. Si no hay email, no podemos crear cuenta
-    if (guestEmail == null || guestEmail.isEmpty) {
-      debugPrint('⚠️ [_ensurePrimaryGuestUserId] No hay email del huésped, usando sesión anónima');
-      await _ensureAnonymousSession(bookingId, booking['booking_code'] as String);
-      return;
-    }
-
-    // 5. Intentar login o registro con el email del huésped
-    await _signInOrSignUpGuest(guestEmail, bookingId, booking['booking_code'] as String);
-  }
-
-  /// Intenta hacer login con el email del huésped y verifica que obtiene el ID correcto
-  Future<void> _signInGuestAndVerify(String bookingId, String email, String bookingCode, String expectedUserId) async {
-    debugPrint('🔐 [_signInGuestAndVerify] Intentando login con: $email para obtener ID: $expectedUserId');
-
-    final response = await _client.auth.signInWithPassword(
-      email: email.toLowerCase().trim(),
-      password: _guestPassword,
-    );
-
-    if (response.user == null) {
-      debugPrint('❌ [_signInGuestAndVerify] Login falló - usuario null');
-      throw Exception('No se pudo autenticar como el huésped principal de esta reserva');
-    }
-
-    debugPrint('✅ [_signInGuestAndVerify] Login exitoso: ${response.user!.id}');
-
-    if (response.user!.id == expectedUserId) {
-      debugPrint('✅ [_signInGuestAndVerify] ID coincide con primary_guest_user_id');
-      return;
-    }
-
-    // El usuario se logueó pero con un ID diferente
-    // Esto puede pasar si la cuenta se creó con otra sesión
-    debugPrint('⚠️ [_signInGuestAndVerify] ID NO coincide. Esperado: $expectedUserId, Obtenido: ${response.user!.id}');
-
-    // Actualizar el primary_guest_user_id al nuevo ID del usuario autenticado
-    debugPrint('🔄 [_signInGuestAndVerify] Actualizando primary_guest_user_id al nuevo ID...');
-    await _assignPrimaryGuestId(bookingId, bookingCode, response.user!.id);
-  }
-
-  /// Intenta hacer login o registro del huésped con su email
-  /// Lanza excepción si no puede autenticar
-  Future<void> _signInOrSignUpGuest(String email, String bookingId, String bookingCode) async {
-    debugPrint('🔐 [_signInOrSignUpGuest] Intentando login con: $email');
-
-    // Intentar login primero
-    try {
-      final response = await _client.auth.signInWithPassword(
-        email: email.toLowerCase().trim(),
-        password: _guestPassword,
-      );
-
-      if (response.user != null) {
-        debugPrint('✅ [_signInOrSignUpGuest] Login exitoso: ${response.user!.id}');
-        await _assignPrimaryGuestId(bookingId, bookingCode, response.user!.id);
-        return;
-      }
-    } on AuthException catch (e) {
-      debugPrint('⚠️ [_signInOrSignUpGuest] Login falló con AuthException: ${e.message}');
-
-      // Si es "Invalid login credentials", intentar registro
-      if (e.message.contains('Invalid login credentials') || e.message.contains('invalid_credentials')) {
-        debugPrint('🔄 [_signInOrSignUpGuest] Intentando registro...');
-
-        try {
-          final response = await _client.auth.signUp(
-            email: email.toLowerCase().trim(),
-            password: _guestPassword,
-            emailRedirectTo: null, // Sin verificación de email
-          );
-
-          if (response.user != null) {
-            debugPrint('✅ [_signInOrSignUpGuest] Registro exitoso: ${response.user!.id}');
-            await _assignPrimaryGuestId(bookingId, bookingCode, response.user!.id);
-            return;
-          }
-        } on AuthException catch (signUpError) {
-          debugPrint('❌ [_signInOrSignUpGuest] Registro falló: ${signUpError.message}');
-
-          // Si el email ya está registrado con otra contraseña, intentar de nuevo el login
-          // ya que podría ser un problema de timing
-          if (signUpError.message.contains('already registered') || signUpError.message.contains('already been registered')) {
-            debugPrint('🔄 [_signInOrSignUpGuest] Email ya registrado, reintentando login...');
-            try {
-              final retryResponse = await _client.auth.signInWithPassword(
-                email: email.toLowerCase().trim(),
-                password: _guestPassword,
-              );
-              if (retryResponse.user != null) {
-                debugPrint('✅ [_signInOrSignUpGuest] Login en retry exitoso: ${retryResponse.user!.id}');
-                await _assignPrimaryGuestId(bookingId, bookingCode, retryResponse.user!.id);
-                return;
-              }
-            } catch (_) {
-              // Ignorar error en retry
-            }
-          }
-
-          throw Exception('No se pudo autenticar el huésped. Por favor, contacte al administrador.');
-        }
-      }
-
-      rethrow;
-    }
-
-    // Si llegamos aquí, algo salió mal
-    throw Exception('No se pudo completar la autenticación del huésped');
-  }
-
-  /// Crea una sesión anónima como fallback (solo cuando NO hay primary_guest_user_id existente)
-  Future<void> _ensureAnonymousSession(String bookingId, String bookingCode) async {
+    // 1. Sesión (anónima si no hay ninguna)
     var userId = _userId;
-
     if (userId == null) {
-      debugPrint('🔐 [_ensureAnonymousSession] Creando sesión anónima...');
+      debugPrint('🔐 [_ensurePrimaryGuestUserId] Creando sesión anónima...');
       final anonSession = await _client.auth.signInAnonymously();
       userId = anonSession.user?.id;
-      debugPrint('✅ [_ensureAnonymousSession] Sesión anónima creada: $userId');
     }
-
-    if (userId != null) {
-      await _assignPrimaryGuestId(bookingId, bookingCode, userId);
-    } else {
+    if (userId == null) {
       throw Exception('No se pudo crear sesión para el huésped');
     }
-  }
 
-  /// Asigna el primary_guest_user_id a la reserva usando función RPC con SECURITY DEFINER
-  Future<void> _assignPrimaryGuestId(String bookingId, String bookingCode, String userId) async {
-    // Verificar si ya está asignado correctamente
+    // 2. ¿La reserva ya es de esta sesión? Si es de otra, RLS no deja leerla y
+    //    llega null.
     final booking = await _client
         .from('bookings')
-        .select('primary_guest_user_id')
+        .select('primary_guest_user_id, booking_code')
         .eq('id', bookingId)
-        .single();
+        .maybeSingle();
 
-    if (booking['primary_guest_user_id'] == userId) {
-      debugPrint('✅ [_assignPrimaryGuestId] Ya está asignado correctamente');
+    if (booking?['primary_guest_user_id'] == userId) {
+      debugPrint('✅ [_ensurePrimaryGuestUserId] La reserva ya es de esta sesión');
       return;
     }
 
-    debugPrint('🔑 [_assignPrimaryGuestId] Asignando $userId a reserva $bookingId via RPC...');
+    // 3. Volver a canjear el código (el de la reserva o el guardado al entrar)
+    final bookingCode = booking?['booking_code'] as String? ??
+        await GuestSessionService.instance.getSavedBookingCode();
+    if (bookingCode == null || bookingCode.isEmpty) {
+      throw Exception('No se pudo vincular la reserva: falta el código de reserva');
+    }
 
-    // Usar función RPC con SECURITY DEFINER que no tiene restricciones de RLS
+    debugPrint('🔑 [_ensurePrimaryGuestUserId] Canjeando el código para vincular la reserva a $userId');
     await _client.rpc(
-      'assign_primary_guest_to_booking',
-      params: {
-        'p_booking_id': bookingId,
-        'p_user_id': userId,
-      },
+      'claim_booking_by_code',
+      params: {'p_code': bookingCode.toUpperCase().trim()},
     );
-
-    debugPrint('✅ [_assignPrimaryGuestId] Asignado correctamente via RPC');
   }
 
   @override
