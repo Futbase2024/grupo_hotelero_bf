@@ -99,6 +99,15 @@ Todo lo que hoy compara `b.primary_guest_user_id = auth.uid()` pasa a
    - Si se revoca al owner, pasa a owner el dispositivo activo más antiguo.
    - "Revocar todos y regenerar código" = `regenerate_booking_code` (ya
      expulsa al titular desde 20261220140000) + revocar todos los dispositivos.
+   - **Corregir `regenerate_booking_code`** (visto el 2026-12-20): además del
+     código de reserva pone un `keybox_code` aleatorio
+     (`generate_unique_keybox_code`), que no coincide con la caja física
+     (`private.units.box_code`, o `main_door_keycode` en Bandera). Debe dejar
+     el cajetín como está, o recalcularlo igual que `set_keybox_code_on_insert`.
+     Lo mismo afecta a la acción `regenerate_code` de la Edge Function
+     `admin-panel`. Y devolver solo el código de reserva, no el del cajetín.
+   - Valorar limitar `regenerate_booking_code` al staff de la propiedad de la
+     reserva (hoy vale cualquier `is_staff()`), como `get_guest_access`.
 9. Edge Functions `send-fcm`, `send-fcm-notifications`, `send-checkin-notification`:
    destinatarios = tokens de todos los dispositivos activos de la reserva.
 
@@ -116,6 +125,16 @@ Todo lo que hoy compara `b.primary_guest_user_id = auth.uid()` pasa a
 - Admin: en el detalle de la reserva, sección "Dispositivos" (lista con
   plataforma, alta, última actividad, botón Revocar y "Revocar todos y
   regenerar código"). CeConfirmDialog al revocar.
+- **Botón "Regenerar código"** (decidido el 2026-12-20: NO va en el hotfix
+  1.0.56, va aquí). Hoy no hay ninguna pantalla que lo haga: existe
+  `AdminPanelRepository.regenerateCode()` (Edge Function `admin-panel`,
+  acción `regenerate_code`) sin usar. Con confirmación (CeConfirmDialog),
+  opción de enviar o no el email y, al terminar, el código nuevo visible con
+  Copiar/Compartir. Mientras no exista, procedimiento de emergencia por SQL:
+  runbook `docs/runbooks/bf-stay-reserva-comprometida.md` de `infra-proyectos`.
+- Huésped: cuando el código se ha regenerado, el aviso debe decir que el
+  código ha cambiado y que lo pida a recepción, no "Reserva abierta en otro
+  dispositivo" (hoy la app no distingue los dos casos).
 - Huésped (opcional, fase 2): pantalla "Dispositivos con acceso" para el owner.
 - Tests: bloc de login (v2 y errores), repositorio de dispositivos, admin.
 
