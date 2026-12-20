@@ -14,6 +14,7 @@ import 'package:bf_stay/features/guest/alojamientos/domain/entities/unit_entity.
 import 'package:bf_stay/features/guest/guest_access/domain/entities/guest_access_entity.dart';
 import 'package:bf_stay/features/guest/guest_access/domain/repositories/guest_access_repository.dart';
 import 'package:bf_stay/l10n/app_localizations.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla de Información para el huésped
 class StayGuideScreen extends StatefulWidget {
@@ -86,6 +87,8 @@ class _StayGuideScreenState extends State<StayGuideScreen> {
         });
       }
     } catch (e) {
+      // Reserva abierta en otro dispositivo (42501/PGRST116): revalida la sesión.
+      BookingAccessGuard.instance.report(e);
       if (mounted) {
         setState(() {
           _isLoading = false;

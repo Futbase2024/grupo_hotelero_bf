@@ -9,6 +9,7 @@ import '../../domain/entities/review_entity.dart';
 import '../widgets/rating_summary_card.dart';
 import '../widgets/review_card.dart';
 import '../widgets/review_empty_state.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla que muestra la lista de reseñas de una propiedad
 class ReviewsScreen extends StatelessWidget {
@@ -94,10 +95,13 @@ class ReviewsScreen extends StatelessWidget {
                   onWriteReview: () => _navigateToCreateReview(context),
                   onRefresh: () => _onRefresh(context),
                 ),
-              ReviewsError() => _ErrorView(
-                  message: state.message,
-                  onRetry: () => _onRetry(context),
-                ),
+              ReviewsError() => BookingAccessLostGate(
+                error: state.message,
+                child: _ErrorView(
+                    message: state.message,
+                    onRetry: () => _onRetry(context),
+                  ),
+              ),
               ReviewCreating() => _LoadingOverlay(message: S.of(context).guest_reviews_publishing),
               ReviewUpdating() => _LoadingOverlay(message: S.of(context).guest_reviews_updating),
               ReviewDeleting() => _LoadingOverlay(message: S.of(context).guest_reviews_deleting),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../../core/services/booking_access_guard.dart';
 
 import '../../../checkin/domain/repositories/checkin_repository.dart';
 import '../../domain/entities/traveller_entity.dart';
@@ -327,6 +328,10 @@ class TravellerWizardBloc extends Bloc<TravellerWizardEvent, TravellerWizardStat
   static String? _backDocKind(TravellerDocumentType type) =>
       type == TravellerDocumentType.passport ? null : 'dni_back';
 
-  static String _codeOf(Object error) =>
-      error is TravellerRegisterException ? error.code : 'unknown';
+  /// Código del error para la vista. Si la reserva ya no es de esta sesión
+  /// (abierta en otro dispositivo), además se pide revalidar la sesión.
+  static String _codeOf(Object error) {
+    BookingAccessGuard.instance.report(error);
+    return error is TravellerRegisterException ? error.code : 'unknown';
+  }
 }

@@ -6,6 +6,7 @@
 
 import 'dart:async';
 
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 import 'package:bf_stay/core/services/notification_refresh_bus.dart';
 import 'package:bf_stay/features/auth/domain/bloc/auth_bloc.dart';
 import 'package:bf_stay/features/auth/domain/entities/user_entity.dart';
@@ -127,6 +128,57 @@ void main() {
     await unmountWatcher(tester);
   });
 
+  testWidgets(
+      'un error de reserva no accesible (PGRST116) revalida la sesión y, si la '
+      'reserva está en otro dispositivo, la cierra con el aviso', (tester) async {
+    await pumpWatcherAuthenticatedAs(tester, guest);
+    BookingAccessGuard.instance.resetForTesting();
+
+    // A ha canjeado el código: B ya no ve la reserva.
+    repository
+      ..currentUser = null
+      ..accessLostNotice = true;
+    final reported = BookingAccessGuard.instance.report(
+      'PostgrestException(message: Cannot coerce the result to a single JSON '
+      'object, code: PGRST116, details: The result contains 0 rows)',
+    );
+    await tester.pump();
+
+    expect(reported, isTrue);
+    expect(repository.getCurrentUserCalls, 1);
+    final state = bloc.state;
+    expect(state, isA<AuthUnauthenticated>());
+    expect((state as AuthUnauthenticated).accessLostOnOtherDevice, isTrue);
+    await unmountWatcher(tester);
+  });
+
+  testWidgets(
+      'si tras el error la reserva sigue siendo de esta sesión, no se cierra',
+      (tester) async {
+    await pumpWatcherAuthenticatedAs(tester, guest);
+    BookingAccessGuard.instance.resetForTesting();
+
+    BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
+    await tester.pump();
+
+    expect(repository.getCurrentUserCalls, 1);
+    expect(bloc.state, isA<AuthAuthenticated>());
+    await unmountWatcher(tester);
+  });
+
+  testWidgets('otros errores no revalidan la sesión', (tester) async {
+    await pumpWatcherAuthenticatedAs(tester, guest);
+    BookingAccessGuard.instance.resetForTesting();
+
+    final reported =
+        BookingAccessGuard.instance.report(Exception('SocketException'));
+    await tester.pump();
+
+    expect(reported, isFalse);
+    expect(repository.getCurrentUserCalls, 0);
+    await unmountWatcher(tester);
+  });
+
   testWidgets('no revalida al staff', (tester) async {
     await pumpWatcherAuthenticatedAs(tester, staff);
 
@@ -135,6 +187,9 @@ void main() {
     NotificationRefreshBus.instance.emit('booking_status');
     await tester.pump();
     await tester.pump(GuestSessionWatcher.periodicCheckInterval);
+    BookingAccessGuard.instance.resetForTesting();
+    BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
+    await tester.pump();
 
     expect(repository.getCurrentUserCalls, 0);
     await unmountWatcher(tester);
@@ -159,8 +214,16 @@ class _FakeAuthRepository implements AuthRepository {
 
   Future<void> dispose() => _sessionChanges.close();
 
+  /// Lo que devuelve [consumeGuestAccessLostNotice]: `true` simula que
+  /// `getCurrentUser` vio la reserva en otro dispositivo.
+  bool accessLostNotice = false;
+
   @override
-  Future<bool> consumeGuestAccessLostNotice() async => false;
+  Future<bool> consumeGuestAccessLostNotice() async {
+    final notice = accessLostNotice;
+    accessLostNotice = false;
+    return notice;
+  }
 
   // El resto del contrato (login, logout...) no se usa en estos tests.
   @override

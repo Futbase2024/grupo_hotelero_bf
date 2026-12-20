@@ -13,8 +13,9 @@ import 'package:bf_stay/features/guest/checkin/presentation/bloc/checkin_state.d
 import 'package:bf_stay/features/guest/checkin/presentation/widgets/guest_form_card.dart';
 import 'package:bf_stay/features/guest/checkin/presentation/widgets/document_upload_sheet.dart';
 import 'package:bf_stay/features/guest/checkin/domain/entities/guest_entity.dart';
-import 'package:bf_stay/features/guest/checkin/domain/repositories/checkin_repository.dart';
 import 'package:bf_stay/features/guest/traveller_register/presentation/screens/traveller_wizard_view.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla de Check-in para huespedes con gestion de multiples huespedes
 class CheckinScreen extends StatefulWidget {
@@ -63,9 +64,12 @@ class _CheckinScreenState extends State<CheckinScreen> {
                 );
               }
               if (state is CheckinError) {
-                return _ErrorView(
-                  message: state.message,
-                  bookingId: widget.bookingId,
+                return BookingAccessLostGate(
+                  error: state.message,
+                  child: _ErrorView(
+                    message: state.message,
+                    bookingId: widget.bookingId,
+                  ),
                 );
               }
               return const _LoadingView();
@@ -87,13 +91,14 @@ class _CheckinScreenState extends State<CheckinScreen> {
   }
 
   void _handleStateChange(BuildContext context, CheckinState state) {
-    // La reserva se ha abierto en otro dispositivo: se revalida la sesión, que
-    // se cierra y lleva a la pantalla del código con el aviso.
-    if (state is CheckinError && state.message.contains(kBookingOnOtherDeviceError)) {
-      context.read<AuthBloc>().add(const AuthCheckRequested());
+    // La reserva se ha abierto en otro dispositivo (RLS la oculta: PGRST116,
+    // 42501...): se revalida la sesión, que se cierra y lleva a la pantalla del
+    // código con el aviso. Nunca se enseña el error técnico.
+    if (state is CheckinError && BookingAccessGuard.instance.report(state.message)) {
       return;
     }
     if (state is CheckinDocumentUploadError) {
+      if (BookingAccessGuard.instance.report(state.errorMessage)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(state.errorMessage),

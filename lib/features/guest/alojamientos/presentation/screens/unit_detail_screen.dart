@@ -12,6 +12,7 @@ import '../../../../../../core/utils/image_decode_size.dart';
 import '../../domain/bloc/alojamientos_bloc.dart';
 import '../../domain/entities/unit_entity.dart';
 import '../../domain/entities/unit_photo_entity.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla de detalle de una unidad individual
 class UnitDetailScreen extends StatefulWidget {
@@ -42,13 +43,16 @@ class _UnitDetailScreenState extends State<UnitDetailScreen> {
             }
 
             if (state is AlojamientosError) {
-              return _ErrorView(
-                message: state.message,
-                onRetry: () {
-                  context.read<AlojamientosBloc>().add(
-                        UnitDetailRequested(unitId: widget.unitId),
-                      );
-                },
+              return BookingAccessLostGate(
+                error: state.message,
+                child: _ErrorView(
+                  message: state.message,
+                  onRetry: () {
+                    context.read<AlojamientosBloc>().add(
+                          UnitDetailRequested(unitId: widget.unitId),
+                        );
+                  },
+                ),
               );
             }
 

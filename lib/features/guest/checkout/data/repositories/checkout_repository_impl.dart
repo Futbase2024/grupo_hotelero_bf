@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../../core/services/booking_access_guard.dart';
 import '../../domain/repositories/checkout_repository.dart';
 
 /// Implementación del repositorio de check-out
@@ -32,7 +33,14 @@ class CheckoutRepositoryImpl implements CheckoutRepository {
             property_id
           ''')
           .eq('id', bookingId)
-          .single();
+          .maybeSingle();
+
+      // Sin fila: RLS la oculta porque la reserva es de otra sesión (código
+      // canjeado en otro dispositivo). No es un error técnico que mostrar.
+      if (response == null) {
+        debugPrint('📱 [CheckoutRepository] Reserva no visible (otro dispositivo)');
+        throw Exception(kBookingOnOtherDeviceError);
+      }
 
       // Obtener datos de unit y property por separado
       String? unitName;

@@ -9,6 +9,8 @@ import 'package:bf_stay/core/theme/app_colors.dart';
 import 'package:bf_stay/features/admin/domain/repositories/admin_panel_repository.dart';
 import 'package:bf_stay/features/guest/alojamientos/domain/entities/unit_entity.dart';
 import 'package:bf_stay/features/guest/alojamientos/domain/repositories/properties_repository.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla que muestra las normas del alojamiento como imagen
 class NormasScreen extends StatefulWidget {
@@ -45,6 +47,8 @@ class _NormasScreenState extends State<NormasScreen> {
       final booking = await getIt<AdminPanelRepository>().getBooking(widget.bookingId);
       if (booking == null) {
         debugPrint('❌ [NormasScreen] Reserva no encontrada');
+        // RLS la oculta si el código se ha canjeado en otro dispositivo.
+        BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
         setState(() {
           _error = 'Reserva no encontrada';
           _isLoading = false;
@@ -150,7 +154,7 @@ class _NormasScreenState extends State<NormasScreen> {
     }
 
     if (_error != null) {
-      return _buildError();
+      return BookingAccessLostGate(error: _error, child: _buildError());
     }
 
     if (_imageUrl == null) {

@@ -1,8 +1,8 @@
 import '../entities/guest_entity.dart';
 
-/// Mensaje del error de check-in cuando la reserva se ha abierto en otro
-/// dispositivo (ya no es de esta sesión).
-const kBookingOnOtherDeviceError = 'booking_on_other_device';
+/// Marca del error cuando la reserva se ha abierto en otro dispositivo (ya no
+/// es de esta sesión). Definida en el guard común a todas las pantallas.
+export '../../../../../core/services/booking_access_guard.dart' show kBookingOnOtherDeviceError;
 
 /// Contrato del repositorio de check-in
 abstract class CheckinRepository {

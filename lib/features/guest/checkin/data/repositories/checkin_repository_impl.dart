@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/config/supabase_config.dart';
+import '../../../../../core/services/booking_access_guard.dart';
 import '../../../../../core/services/crashlytics_service.dart';
 import '../../domain/entities/guest_entity.dart';
 import '../../domain/repositories/checkin_repository.dart';
@@ -75,7 +76,14 @@ class CheckinRepositoryImpl implements CheckinRepository {
             )
           ''')
           .eq('id', bookingId)
-          .single();
+          .maybeSingle();
+
+      // Sin fila: RLS la oculta porque la reserva es de otra sesión (código
+      // canjeado en otro dispositivo). No es un error técnico que mostrar.
+      if (response == null) {
+        debugPrint('📱 [getBookingForCheckin] Reserva no visible (otro dispositivo)');
+        throw Exception(kBookingOnOtherDeviceError);
+      }
 
       debugPrint('📋 [getBookingForCheckin] Reserva obtenida');
 
@@ -129,6 +137,7 @@ class CheckinRepositoryImpl implements CheckinRepository {
         'checkin_status': checkin?['status'],
       });
     } catch (e, s) {
+      if (BookingAccessGuard.isAccessLostError(e)) rethrow;
       debugPrint('❌ [getBookingForCheckin] Error: $e');
       debugPrint('❌ [getBookingForCheckin] StackTrace: $s');
       await CrashlyticsService.recordError(

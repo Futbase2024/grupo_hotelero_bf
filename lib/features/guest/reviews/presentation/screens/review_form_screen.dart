@@ -8,6 +8,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../domain/bloc/reviews_bloc.dart';
 import '../../domain/entities/review_entity.dart';
 import '../widgets/rating_stars.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla para crear o editar una reseña
 class ReviewFormScreen extends StatefulWidget {
@@ -110,6 +111,8 @@ class _ReviewFormScreenState extends State<ReviewFormScreen> {
               }
             } else if (state is ReviewsError) {
               setState(() => _isSubmitting = false);
+              // Reserva abierta en otro dispositivo: se revalida la sesión, sin aviso técnico.
+              if (BookingAccessGuard.instance.report(state.message)) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.message),

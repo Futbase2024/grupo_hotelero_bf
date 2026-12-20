@@ -12,6 +12,7 @@ import 'package:bf_stay/features/guest/alojamientos/domain/repositories/properti
 import 'package:bf_stay/features/guest/guest_access/domain/entities/guest_access_entity.dart';
 import 'package:bf_stay/features/guest/guest_access/domain/repositories/guest_access_repository.dart';
 import 'package:bf_stay/features/guest/my_accommodation/presentation/screens/access_instructions_screen.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Wrapper screen que carga los datos necesarios y muestra las instrucciones de acceso
 class AccessInstructionsWrapperScreen extends StatefulWidget {
@@ -91,6 +92,8 @@ class _AccessInstructionsWrapperScreenState extends State<AccessInstructionsWrap
         });
       }
     } catch (e) {
+      // Reserva abierta en otro dispositivo (42501/PGRST116): revalida la sesión.
+      BookingAccessGuard.instance.report(e);
       if (mounted) {
         setState(() {
           _error = s.guest_accommodation_error_loading;

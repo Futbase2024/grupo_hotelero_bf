@@ -6,6 +6,7 @@ import '../../../../admin/domain/repositories/admin_panel_repository.dart';
 import '../entities/guest_notification_entity.dart';
 import 'guest_home_event.dart';
 import 'guest_home_state.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// BLoC para la pantalla home del huésped
 class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
@@ -54,6 +55,8 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
 
       if (booking == null) {
         debugPrint('🏠 [GuestHomeBloc] Booking no encontrado');
+        // RLS la oculta si el código se ha canjeado en otro dispositivo.
+        BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
         emit(const GuestHomeNoBooking());
         return;
       }
@@ -99,6 +102,8 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
       final booking = await _repository.getBooking(event.bookingId);
 
       if (booking == null) {
+        // RLS la oculta si el código se ha canjeado en otro dispositivo.
+        BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
         emit(const GuestHomeNoBooking());
         return;
       }
@@ -109,6 +114,7 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
         unreadNotificationsCount: currentUnreadCount ?? _pendingUnreadCount,
       ));
     } catch (e) {
+      BookingAccessGuard.instance.report(e);
       // Si hay error, volver al estado anterior sin isRefreshing
       if (currentBooking != null) {
         emit(GuestHomeLoaded(
