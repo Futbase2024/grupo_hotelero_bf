@@ -20,6 +20,11 @@ if [ ! -f "$AAB_PATH" ]; then
   exit 1
 fi
 
+# flutter clean borra ios/Pods: se restauran para que iOS siga compilando
+echo "🍏 Restaurando pods de iOS..."
+fvm flutter pub get
+(cd ios && pod install)
+
 echo "📂 Extrayendo librerías nativas del AAB..."
 rm -rf "$EXTRACT_DIR"
 mkdir -p "$EXTRACT_DIR"
