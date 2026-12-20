@@ -34,9 +34,11 @@ class ChatRepositoryImpl implements ChatRepository {
   @override
   Future<List<ConversationEntity>> getConversationsByProperty({
     required String propertyId,
+    Duration? activeWithin,
   }) async {
     return await _datasource.getConversationsByProperty(
       propertyId: propertyId,
+      activeWithin: activeWithin,
     );
   }
 
@@ -44,10 +46,12 @@ class ChatRepositoryImpl implements ChatRepository {
   Future<List<ConversationEntity>> getConversationsForUser({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) async {
     return await _datasource.getConversationsForUser(
       userId: userId,
       propertyId: propertyId,
+      activeWithin: activeWithin,
     );
   }
 
@@ -153,10 +157,12 @@ class ChatRepositoryImpl implements ChatRepository {
   Stream<List<ConversationEntity>> watchUserConversations({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) {
     return _datasource.watchUserConversations(
       userId: userId,
       propertyId: propertyId,
+      activeWithin: activeWithin,
     );
   }
 

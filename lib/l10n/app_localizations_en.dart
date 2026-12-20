@@ -3790,6 +3790,20 @@ class SEn extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return 'Last $days days';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all => 'All, including archived';
+
+  @override
+  String get admin_chat_archive_show => 'Show archived';
+
+  @override
+  String get admin_chat_archive_hide => 'Hide archived';
+
+  @override
   String get admin_deposit_section => 'DEPOSIT';
 
   @override
@@ -4064,6 +4078,10 @@ class SEn extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in not validated: deleted after check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Deleted the day after check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Deleted manually';

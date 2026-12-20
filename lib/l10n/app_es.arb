@@ -1686,6 +1686,17 @@
       }
     }
   },
+  "admin_chat_archive_showing_recent": "Últimos {days} días",
+  "@admin_chat_archive_showing_recent": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "admin_chat_archive_showing_all": "Todas, incluidas las archivadas",
+  "admin_chat_archive_show": "Ver archivadas",
+  "admin_chat_archive_hide": "Ocultar archivadas",
 
   "admin_deposit_section": "FIANZA",
   "admin_deposit_status_none": "Sin fianza",
@@ -1780,6 +1791,7 @@
   "admin_docs_privacy_reason_validated": "24 h después de validar el check-in",
   "admin_docs_privacy_reason_cancelled": "Reserva cancelada",
   "admin_docs_privacy_reason_checkout": "Check-in sin validar: se borran tras el check-out",
+  "admin_docs_privacy_reason_after_checkout": "Se borran al día siguiente del check-out",
   "admin_docs_privacy_reason_manual": "Eliminadas manualmente",
   "admin_docs_privacy_retained": "Retenidos: no se borrarán hasta que quites la retención",
   "admin_docs_privacy_retained_by": "{name} · {date}",

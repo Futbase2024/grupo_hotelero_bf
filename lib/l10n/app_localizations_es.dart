@@ -3828,6 +3828,21 @@ class SEs extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return 'Últimos $days días';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all =>
+      'Todas, incluidas las archivadas';
+
+  @override
+  String get admin_chat_archive_show => 'Ver archivadas';
+
+  @override
+  String get admin_chat_archive_hide => 'Ocultar archivadas';
+
+  @override
   String get admin_deposit_section => 'FIANZA';
 
   @override
@@ -4103,6 +4118,10 @@ class SEs extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in sin validar: se borran tras el check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Se borran al día siguiente del check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Eliminadas manualmente';

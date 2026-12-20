@@ -188,6 +188,7 @@ class _FakeChatRepository implements ChatRepository {
   Future<List<ConversationEntity>> getConversationsForUser({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) async =>
       _initial;
 
@@ -195,6 +196,7 @@ class _FakeChatRepository implements ChatRepository {
   Stream<List<ConversationEntity>> watchUserConversations({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) =>
       _controller.stream;
 
@@ -205,6 +207,7 @@ class _FakeChatRepository implements ChatRepository {
   @override
   Future<List<ConversationEntity>> getConversationsByProperty({
     required String propertyId,
+    Duration? activeWithin,
   }) async =>
       _initial;
 

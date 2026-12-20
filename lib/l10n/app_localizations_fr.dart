@@ -3844,6 +3844,20 @@ class SFr extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return '$days derniers jours';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all => 'Toutes, y compris archivées';
+
+  @override
+  String get admin_chat_archive_show => 'Voir les archivées';
+
+  @override
+  String get admin_chat_archive_hide => 'Masquer les archivées';
+
+  @override
   String get admin_deposit_section => 'CAUTION';
 
   @override
@@ -4120,6 +4134,10 @@ class SFr extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in non validé : suppression après le check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Suppression le lendemain du check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Supprimées manuellement';

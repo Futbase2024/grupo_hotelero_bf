@@ -1718,6 +1718,10 @@
   "chat_attachment_save_error": "Não foi possível guardar a imagem",
   "admin_chat_search_hint": "Procurar por nome ou código de reserva",
   "admin_chat_search_no_results": "Sem resultados para «{query}»",
+  "admin_chat_archive_showing_recent": "Últimos {days} dias",
+  "admin_chat_archive_showing_all": "Todas, incluindo arquivadas",
+  "admin_chat_archive_show": "Ver arquivadas",
+  "admin_chat_archive_hide": "Ocultar arquivadas",
 
   "admin_deposit_section": "CAUÇÃO",
   "admin_deposit_status_none": "Sem caução",
@@ -1796,6 +1800,7 @@
   "admin_docs_privacy_reason_validated": "24 h depois de validar o check-in",
   "admin_docs_privacy_reason_cancelled": "Reserva cancelada",
   "admin_docs_privacy_reason_checkout": "Check-in não validado: apagadas após o check-out",
+  "admin_docs_privacy_reason_after_checkout": "Apagadas no dia seguinte ao check-out",
   "admin_docs_privacy_reason_manual": "Apagadas manualmente",
   "admin_docs_privacy_retained": "Retidos: não serão apagados até retirar a retenção",
   "admin_docs_privacy_retained_by": "{name} · {date}",

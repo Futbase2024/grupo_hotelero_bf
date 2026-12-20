@@ -1610,6 +1610,10 @@
   "chat_attachment_save_error": "Das Bild konnte nicht gespeichert werden",
   "admin_chat_search_hint": "Nach Name oder Buchungscode suchen",
   "admin_chat_search_no_results": "Keine Ergebnisse für „{query}“",
+  "admin_chat_archive_showing_recent": "Letzte {days} Tage",
+  "admin_chat_archive_showing_all": "Alle, auch archivierte",
+  "admin_chat_archive_show": "Archivierte anzeigen",
+  "admin_chat_archive_hide": "Archivierte ausblenden",
 
   "admin_deposit_section": "KAUTION",
   "admin_deposit_status_none": "Keine Kaution",
@@ -1688,6 +1692,7 @@
   "admin_docs_privacy_reason_validated": "24 Std. nach Bestätigung des Check-ins",
   "admin_docs_privacy_reason_cancelled": "Buchung storniert",
   "admin_docs_privacy_reason_checkout": "Check-in nicht bestätigt: Löschung nach dem Check-out",
+  "admin_docs_privacy_reason_after_checkout": "Löschung am Tag nach dem Check-out",
   "admin_docs_privacy_reason_manual": "Manuell gelöscht",
   "admin_docs_privacy_retained": "Zurückbehalten: keine Löschung, bis Sie die Sperre aufheben",
   "admin_docs_privacy_retained_by": "{name} · {date}",

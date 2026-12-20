@@ -17,14 +17,20 @@ abstract class ChatRepository {
   Future<ConversationEntity?> getConversation(String conversationId);
 
   /// Obtiene todas las conversaciones de una propiedad (para admin/staff)
+  ///
+  /// Con [activeWithin], solo las que han tenido actividad en ese periodo.
   Future<List<ConversationEntity>> getConversationsByProperty({
     required String propertyId,
+    Duration? activeWithin,
   });
 
   /// Obtiene todas las conversaciones donde el usuario es participante
+  ///
+  /// Con [activeWithin], solo las que han tenido actividad en ese periodo.
   Future<List<ConversationEntity>> getConversationsForUser({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   });
 
   /// Obtiene la conversación activa para el usuario actual
@@ -86,6 +92,7 @@ abstract class ChatRepository {
   Stream<List<ConversationEntity>> watchUserConversations({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   });
 
   /// Obtiene el conteo de mensajes no leídos

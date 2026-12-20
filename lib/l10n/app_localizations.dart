@@ -6845,6 +6845,30 @@ abstract class S {
   /// **'Sin resultados para «{query}»'**
   String admin_chat_search_no_results(String query);
 
+  /// No description provided for @admin_chat_archive_showing_recent.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos {days} días'**
+  String admin_chat_archive_showing_recent(int days);
+
+  /// No description provided for @admin_chat_archive_showing_all.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas, incluidas las archivadas'**
+  String get admin_chat_archive_showing_all;
+
+  /// No description provided for @admin_chat_archive_show.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver archivadas'**
+  String get admin_chat_archive_show;
+
+  /// No description provided for @admin_chat_archive_hide.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar archivadas'**
+  String get admin_chat_archive_hide;
+
   /// No description provided for @admin_deposit_section.
   ///
   /// In es, this message translates to:
@@ -7298,6 +7322,12 @@ abstract class S {
   /// In es, this message translates to:
   /// **'Check-in sin validar: se borran tras el check-out'**
   String get admin_docs_privacy_reason_checkout;
+
+  /// No description provided for @admin_docs_privacy_reason_after_checkout.
+  ///
+  /// In es, this message translates to:
+  /// **'Se borran al día siguiente del check-out'**
+  String get admin_docs_privacy_reason_after_checkout;
 
   /// No description provided for @admin_docs_privacy_reason_manual.
   ///

@@ -3848,6 +3848,20 @@ class SDe extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return 'Letzte $days Tage';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all => 'Alle, auch archivierte';
+
+  @override
+  String get admin_chat_archive_show => 'Archivierte anzeigen';
+
+  @override
+  String get admin_chat_archive_hide => 'Archivierte ausblenden';
+
+  @override
   String get admin_deposit_section => 'KAUTION';
 
   @override
@@ -4124,6 +4138,10 @@ class SDe extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in nicht bestätigt: Löschung nach dem Check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Löschung am Tag nach dem Check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Manuell gelöscht';

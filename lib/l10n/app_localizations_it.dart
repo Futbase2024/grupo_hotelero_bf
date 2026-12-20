@@ -3836,6 +3836,20 @@ class SIt extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return 'Ultimi $days giorni';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all => 'Tutte, incluse le archiviate';
+
+  @override
+  String get admin_chat_archive_show => 'Mostra archiviate';
+
+  @override
+  String get admin_chat_archive_hide => 'Nascondi archiviate';
+
+  @override
   String get admin_deposit_section => 'CAUZIONE';
 
   @override
@@ -4110,6 +4124,10 @@ class SIt extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in non convalidato: eliminazione dopo il check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Eliminazione il giorno dopo il check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Eliminate manualmente';

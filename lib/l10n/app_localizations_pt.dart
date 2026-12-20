@@ -3821,6 +3821,20 @@ class SPt extends S {
   }
 
   @override
+  String admin_chat_archive_showing_recent(int days) {
+    return 'Últimos $days dias';
+  }
+
+  @override
+  String get admin_chat_archive_showing_all => 'Todas, incluindo arquivadas';
+
+  @override
+  String get admin_chat_archive_show => 'Ver arquivadas';
+
+  @override
+  String get admin_chat_archive_hide => 'Ocultar arquivadas';
+
+  @override
   String get admin_deposit_section => 'CAUÇÃO';
 
   @override
@@ -4095,6 +4109,10 @@ class SPt extends S {
   @override
   String get admin_docs_privacy_reason_checkout =>
       'Check-in não validado: apagadas após o check-out';
+
+  @override
+  String get admin_docs_privacy_reason_after_checkout =>
+      'Apagadas no dia seguinte ao check-out';
 
   @override
   String get admin_docs_privacy_reason_manual => 'Apagadas manualmente';

@@ -21,6 +21,10 @@ class _Debug {
   }
 }
 
+/// Antigüedad máxima de la última actividad para que una conversación salga
+/// en la lista por defecto. Las más antiguas se ven con «Ver archivadas».
+const Duration kConversationsRecentWindow = Duration(days: 90);
+
 // ============== EVENTS ==============
 
 /// Eventos base del ConversationsBloc
@@ -93,6 +97,12 @@ class ConversationsDeleteRequested extends ConversationsEvent {
   List<Object?> get props => [conversationId];
 }
 
+/// Alterna entre ver solo las conversaciones recientes o también las
+/// archivadas (sin actividad en [kConversationsRecentWindow]).
+class ConversationsArchivedToggled extends ConversationsEvent {
+  const ConversationsArchivedToggled();
+}
+
 /// Evento interno cuando el realtime actualiza las conversaciones
 class _ConversationsUpdated extends ConversationsEvent {
   const _ConversationsUpdated(this.conversations);
@@ -132,9 +142,11 @@ class ConversationsLoaded extends ConversationsState {
     bool isRefreshing = false,
     ConversationEntity? selectedConversation,
     String searchQuery = '',
+    bool showArchived = false,
   }) {
     final sorted = _sort(conversations);
     return ConversationsLoaded._(
+      showArchived: showArchived,
       conversations: conversations,
       sortedConversations: sorted,
       visibleConversations: _filter(sorted, searchQuery),
@@ -155,6 +167,7 @@ class ConversationsLoaded extends ConversationsState {
     required this.isRefreshing,
     required this.selectedConversation,
     required this.searchQuery,
+    required this.showArchived,
   });
 
   final List<ConversationEntity> conversations;
@@ -171,6 +184,9 @@ class ConversationsLoaded extends ConversationsState {
 
   /// Texto del buscador. Vacío = sin filtro.
   final String searchQuery;
+
+  /// true = se ven todas; false = solo las de [kConversationsRecentWindow].
+  final bool showArchived;
 
   static List<ConversationEntity> _sort(List<ConversationEntity> list) {
     final sorted = List<ConversationEntity>.from(list);
@@ -245,6 +261,7 @@ class ConversationsLoaded extends ConversationsState {
         isRefreshing,
         selectedConversation,
         searchQuery,
+        showArchived,
       ];
 }
 
@@ -272,12 +289,21 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     on<ConversationsSelected>(_onSelected);
     on<ConversationsSearchChanged>(_onSearchChanged);
     on<ConversationsDeleteRequested>(_onDeleteRequested);
+    on<ConversationsArchivedToggled>(_onArchivedToggled);
     on<_ConversationsUpdated>(_onConversationsUpdated);
   }
 
   final ChatRepository _chatRepository;
 
   StreamSubscription<List<ConversationEntity>>? _conversationsSubscription;
+
+  /// Si se cargan también las archivadas. Vive en el bloc (no solo en el
+  /// estado) para sobrevivir a los estados de carga y error.
+  bool _showArchived = false;
+
+  /// Ventana que se pide al repositorio: null = todas.
+  Duration? get _activeWithin =>
+      _showArchived ? null : kConversationsRecentWindow;
 
   /// Búsqueda activa, para no perderla al recargar o al llegar realtime.
   String get _searchQuery {
@@ -315,6 +341,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     final currentState = state;
     if (currentState is ConversationsLoaded) {
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: currentState.conversations,
         propertyId: currentState.propertyId,
         userId: currentState.userId,
@@ -340,6 +367,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       } else {
         // No podemos refrescar sin propertyId ni userId, mostrar estado actual
         emit(ConversationsLoaded(
+          showArchived: _showArchived,
           conversations: currentState.conversations,
           propertyId: currentState.propertyId,
           userId: currentState.userId,
@@ -351,6 +379,17 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     }
   }
 
+  /// Cambia entre recientes y todas, y recarga con la ventana nueva (también
+  /// la suscripción realtime, que se reinicia al recargar).
+  Future<void> _onArchivedToggled(
+    ConversationsArchivedToggled event,
+    Emitter<ConversationsState> emit,
+  ) async {
+    if (state is! ConversationsLoaded) return;
+    _showArchived = !_showArchived;
+    await _onRefreshRequested(const ConversationsRefreshRequested(), emit);
+  }
+
   /// Maneja la selección de una conversación
   Future<void> _onSelected(
     ConversationsSelected event,
@@ -359,6 +398,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     final currentState = state;
     if (currentState is ConversationsLoaded) {
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: currentState.conversations,
         propertyId: currentState.propertyId,
         userId: currentState.userId,
@@ -378,6 +418,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     if (currentState.searchQuery == event.query) return;
 
     emit(ConversationsLoaded(
+      showArchived: _showArchived,
       conversations: currentState.conversations,
       propertyId: currentState.propertyId,
       userId: currentState.userId,
@@ -396,6 +437,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     if (currentState is ConversationsLoaded) {
       _Debug.log('Realtime: actualizando ${event.conversations.length} conversaciones');
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: event.conversations,
         propertyId: currentState.propertyId,
         userId: currentState.userId,
@@ -415,6 +457,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       _Debug.log('Cargando conversaciones por propiedad: $propertyId');
       final conversations = await _chatRepository.getConversationsByProperty(
         propertyId: propertyId,
+        activeWithin: _activeWithin,
       );
       _Debug.log('Conversaciones cargadas: ${conversations.length}');
 
@@ -424,6 +467,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       }
 
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: conversations,
         propertyId: propertyId,
         userId: userId,
@@ -446,6 +490,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       final conversations = await _chatRepository.getConversationsForUser(
         userId: userId,
         propertyId: propertyId,
+        activeWithin: _activeWithin,
       );
       _Debug.log('Conversaciones cargadas: ${conversations.length}');
 
@@ -453,6 +498,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
       _startRealtimeSubscription(userId: userId, propertyId: propertyId);
 
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: conversations,
         propertyId: propertyId ?? '',
         userId: userId,
@@ -475,7 +521,11 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
     _Debug.log('Iniciando suscripción realtime para userId: $userId');
 
     _conversationsSubscription = _chatRepository
-        .watchUserConversations(userId: userId, propertyId: propertyId)
+        .watchUserConversations(
+          userId: userId,
+          propertyId: propertyId,
+          activeWithin: _activeWithin,
+        )
         .listen(
           (conversations) {
             _Debug.log('Realtime: recibidas ${conversations.length} conversaciones');
@@ -527,6 +577,7 @@ class ConversationsBloc extends Bloc<ConversationsEvent, ConversationsState> {
           .toList();
 
       emit(ConversationsLoaded(
+        showArchived: _showArchived,
         conversations: updatedConversations,
         propertyId: currentState.propertyId,
         userId: currentState.userId,
