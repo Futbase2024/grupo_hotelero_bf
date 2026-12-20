@@ -5,10 +5,15 @@ import 'package:equatable/equatable.dart';
 /// Refleja `guest_documents.deleted_reason` y el `scheduled_reason` de
 /// `get_booking_documents_status`.
 enum DocumentDeletionReason {
-  validated24h('validated_24h'),
+  afterCheckout('after_checkout'),
   bookingCancelled('booking_cancelled'),
-  checkoutNotValidated('checkout_not_validated'),
-  manual('manual');
+  manual('manual'),
+
+  /// Histórico: regla anterior a 2026-12-05 (24 h tras validar el check-in).
+  validated24h('validated_24h'),
+
+  /// Histórico: regla anterior a 2026-12-05 (check-in sin validar).
+  checkoutNotValidated('checkout_not_validated');
 
   const DocumentDeletionReason(this.value);
 
