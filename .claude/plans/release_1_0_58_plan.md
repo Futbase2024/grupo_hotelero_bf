@@ -277,16 +277,18 @@ recibiendo un cambio".
 ## 5. TAREAS
 
 Aparte (ya, sin app):
-- [ ] K1 Aplicar `20261221120000_regenerate_booking_code_keep_keybox` (con OK) y probarla con una
+- [ ] K1 (aplicada y verificada en lectura el 2026-12-21; falta la prueba con reserva y el
+      runbook) Aplicar `20261221120000_regenerate_booking_code_keep_keybox` (con OK) y probarla con una
       reserva de prueba. Actualizar el runbook de reserva comprometida.
 
 Bloque A — 1.0.58 (unos 2–3 días):
-- [ ] A1 `config/prod.json` y `config/dev.json`; `AppConfig` sin `dotenv` en release; `debug` solo
+- [x] A1 `config/prod.json` y `config/dev.json`; `AppConfig` sin `dotenv` en release; `debug` solo
       en desarrollo; quitar `.env` de los assets y de `main.dart`; `launch.json`.
-- [ ] A2 Marca de compilación y cabecera `x-app-version`.
-- [ ] A3 `build_web.sh` con `config/prod.json`.
-- [ ] A4 `build_and_verify.sh android|ios|web|all` con las comprobaciones del §2.2.
-- [ ] A5 Migración del registro de versión (tabla, RPC, ROLLBACK) y el servicio en la app.
+- [x] A2 Marca de compilación y cabecera `x-app-version`.
+- [x] A3 `build_web.sh` con `config/prod.json`.
+- [x] A4 `build_and_verify.sh android|ios|web|all` con las comprobaciones del §2.2.
+- [x] A5 Migración del registro de versión (tabla, RPC, ROLLBACK) y el servicio en la app.
+      Aplicada el 2026-12-21; pruebas 19/19 (`supabase/tests/app_version_log_pruebas.sql`).
 - [ ] A6 (infra) Script de latencia y mediciones directo/proxy, anotadas en la spec 05.
 - [ ] A7 (infra) Worker de reserva (IP real, cabeceras, WebSocket), runbook y prueba de activación,
       de IP y de desactivación.
@@ -297,6 +299,18 @@ Cierre:
 - [ ] C2 Publicar en tiendas y web; con las dos tiendas, forzar la 1.0.58 en `app_config` y
       anotar la fecha (inicio de los 14 días).
 - [ ] C3 Inventario (infra-proyectos): Fase 4 en espera, fecha de inicio y consulta de seguimiento.
+
+Pendientes detectados (no bloquean la 1.0.58):
+- [ ] P1 **dSYM de iOS sin subir a Crashlytics.** El podspec de `firebase_crashlytics` ejecuta
+      `ruby crashlytics_add_upload_symbols -p <ruta>` sin comillas, y la ruta del repo tiene un
+      espacio ("Grupo BF"), así que `pod install` avisa "Project at …/Grupo/Runner.xcodeproj does
+      not exist" y **no añade** la fase de subida de símbolos: `project.pbxproj` no tiene ninguna
+      fase de Crashlytics. Los fallos de iOS pueden llegar sin simbolizar. Opciones: añadir la fase
+      a mano en Xcode (`"${PODS_ROOT}/FirebaseCrashlytics/run"` con los `inputPaths` del dSYM),
+      subir los dSYM de cada versión con `upload-symbols`, o compilar desde una ruta sin espacios.
+      Comprobar en la consola de Crashlytics si la 1.0.56 tiene dSYM.
+- [ ] P2 Aviso de `pod install` sobre la configuración base del target `Runner` (perfil
+      `profile`), anterior a la 1.0.58.
 
 ---
 

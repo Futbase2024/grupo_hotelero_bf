@@ -16,6 +16,7 @@ import 'core/config/url_strategy.dart'
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/services/app_update_service.dart';
+import 'core/services/app_version_reporter.dart';
 import 'core/services/fcm_service/fcm_service_factory.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cubit/theme_cubit.dart';
@@ -155,6 +156,10 @@ class _BFStayAppState extends State<BFStayApp> {
         crashlytics.recordError(e, s, reason: 'FCM initialization failed');
       }),
     );
+
+    // Registro de versión (report_app_version): como mucho una vez al día por
+    // usuario y versión; si falla se ignora.
+    AppVersionReporter.instance.start();
 
     // App Update: UpdateChecker espera internamente a esta inicialización
     // antes de comparar versiones, así que el update forzado sigue funcionando.

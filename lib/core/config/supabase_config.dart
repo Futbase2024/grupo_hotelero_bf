@@ -17,7 +17,7 @@ class SupabaseConfig {
       url: AppConfig.supabaseUrl,
       anonKey: AppConfig.supabaseAnonKey,
       debug: AppConfig.supabaseDebug,
-      headers: await _appVersionHeaders(),
+      headers: await appVersionHeaders(isWeb: kIsWeb),
       authOptions: const FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
       ),
@@ -33,8 +33,9 @@ class SupabaseConfig {
   /// preflight CORS, y las edge functions solo permiten
   /// `authorization, x-client-info, apikey, content-type`. La versión de la
   /// web queda en el registro de versión.
-  static Future<Map<String, String>?> _appVersionHeaders() async {
-    if (kIsWeb) return null;
+  @visibleForTesting
+  static Future<Map<String, String>?> appVersionHeaders({required bool isWeb}) async {
+    if (isWeb) return null;
     try {
       final info = await PackageInfo.fromPlatform();
       final value = appVersionHeaderValue(
