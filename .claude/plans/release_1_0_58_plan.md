@@ -335,6 +335,13 @@ Añadido durante C1 (decisión 2026-12-21):
 - [ ] 1.0.59: usar la portada de `unit_photos` (`is_cover`) en la home, "Mi alojamiento" y la
       tarjeta de alojamientos, con la imagen de la app solo como respaldo (`coverPhoto` ya llega a
       la tarjeta y no se usa).
+- [ ] 1.0.59: botón atrás del sistema en Android cierra la app en las pantallas del huésped que se
+      abren con `context.go` (rutas planas en `app_router.dart`: chat, check-in, checkout, guía,
+      alojamientos y detalle, parkings, qué ver, pack romántico, registro físico, notificaciones,
+      ajustes). Viene de antes (igual en la 1.0.56). Primero el arreglo acotado: un único punto en
+      la raíz que, si no hay nada que desapilar en una pantalla del huésped, vuelve a `/guest` como
+      la flecha del appbar (con tests de widget). Después el de fondo (`push` o rutas anidadas),
+      que arregla también el gesto de volver de iOS.
 
 ---
 
@@ -348,6 +355,12 @@ Añadido durante C1 (decisión 2026-12-21):
 5. ✅ Worker de reserva en el **plan gratuito** de Cloudflare (decidido el 2026-12-21): máximo de la
    última semana, 5.371 peticiones al día, frente a un límite de 100.000 al día del plan gratuito.
    El detalle está en el runbook de infra-proyectos.
+6. ✅ (2026-12-21) Se acepta para la 1.0.58 que el arranque con el proxy supere el límite del
+   10 % (tablet Android: 1425 ms directo frente a 1786 ms proxy, +25 %; unos 1,8 s en total). El
+   salto VPS → Supabase Cloud desaparece con la migración a Supabase autoalojado. En la 1.0.58 va
+   P1 (reserva y unidades a la vez, `eb14cf8`) y dos marcas de medida del arranque; P2 (adelantar
+   la carga de la reserva mientras se valida la sesión) y P3 (retrasar `AlojamientosBloc` hasta
+   que cargue la home) van a la 1.0.59, decididos con esas marcas.
 
 ### Infraestructura lista para la 1.0.58 (2026-12-21)
 - UptimeRobot vigilando el proxy.

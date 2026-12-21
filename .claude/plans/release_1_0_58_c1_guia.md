@@ -100,6 +100,26 @@ Staff (login con email):
 Push en builds profile de iOS: van por el entorno *sandbox* de APNs. Si no llegan en iOS y sí en
 Android, no es del proxy: se repite con la build de TestFlight antes de publicar.
 
+### Resultado del recorrido (2026-12-21, tablet Android = huésped, iPhone = staff)
+
+| Comprobación | Resultado |
+|---|---|
+| Check-in con documentos (Storage por el proxy) | ✅ DNI frontal y trasero; enviado 16:52, validado por el admin 16:55 |
+| Registro de viajeros | ✅ 1 huésped, 1 parte firmado vigente |
+| Chat en tiempo real, traducir | ✅ 20 mensajes |
+| Push en los dos sentidos | ✅ (avisos enviados en `notification_log`) |
+| Fotos (galería, slider) | ✅ |
+| Login staff, chat admin, facturas | ✅ |
+| Cajetín en el detalle de la reserva de prueba | ✅ distinto del de la unidad; ninguna otra reserva con ese código; sin otras reservas activas en la unidad |
+| Extra | No probado en C1: con el check-in validado la app no deja pedirlo. Misma vía que el resto (REST/functions, cubierta por proxy-smoke) |
+| Fianza | No probada en C1: con el check-in validado la app no deja pedirla. Misma vía que el resto (REST/functions, cubierta por proxy-smoke) |
+
+Hallazgos: el registro de viajeros decía "Revisa tu conexión" ante `missing_guest_documents`
+(arreglado, D2); "Mi alojamiento" sin foto por faltar `booking_units` en la reserva de prueba
+(script 4, no afecta a reservas reales); BF Jacuzzi sin foto por el nombre (arreglado, D3); IP del
+registro de auditoría de huéspedes = IP del VPS cuando se pasa por el proxy (`log_booking_guest_event`
+prioriza `cf-connecting-ip`; Auth sí registra la IP real). Migración pendiente tras C1.
+
 ## 6. Build directo — repetir 3 y 4
 
 ```bash
@@ -117,9 +137,12 @@ Repite los 5 arranques y los 10 mensajes. (El recorrido funcional no hace falta 
 | Android / wifi | arranque_hasta_home_con_reserva | | 1658 ms | | < 10 % |
 | Android / wifi | carga_reserva | | 371 ms | | < 50 ms |
 | Android / wifi | enviar_mensaje | | 160 ms (10 envíos) | | < 50 ms |
-| iPhone / wifi | arranque_hasta_home_con_reserva | | | | < 10 % |
-| iPhone / wifi | carga_reserva | | | | < 50 ms |
-| iPhone / wifi | enviar_mensaje | | | | < 50 ms |
+| iPhone / wifi | arranque_hasta_home_con_reserva | | 1078 ms (913–1628) | | < 10 % |
+| iPhone / wifi | carga_reserva | | 409 ms (310–667) | | < 50 ms |
+| iPhone / wifi | enviar_mensaje | | 222 ms (7 envíos, 186–301) | | < 50 ms |
+| Tablet Android / wifi, series seguidas (2026-12-21) | arranque_hasta_home_con_reserva | 1425 ms | 1786 ms | +361 ms (+25 %) ❌ | < 10 % |
+| Tablet Android / wifi, series seguidas | carga_reserva | 274 ms | 379 ms | +105 ms ❌ | < 50 ms |
+| Tablet Android / wifi, series seguidas | enviar_mensaje | 112 ms | 160 ms | +48 ms ✅ | < 50 ms |
 | (4G, opcional) | … | | | | |
 
 ### Hallazgo durante C1 (2026-12-21): la sesión guardada depende del host
@@ -130,6 +153,16 @@ a la 1.0.58 todos (móvil y web) perderían la sesión. Solución propuesta: fij
 en `SupabaseConfig` (`localStorage: SharedPreferencesLocalStorage(persistSessionKey: …)`).
 Prueba: 1.0.56 local → entrar → 1.0.58 encima sin desinstalar (A, ahora); prueba interna de Play
 y TestFlight encima de la versión de tienda (B, en C2); web en el mismo origen local.
+
+Arreglo hecho en `1d09447` (clave fija `SupabaseConfig.authStorageKey` + 4 tests). Worktree de la
+1.0.56 en `../bf_stay_v1056` (etiqueta `v1.0.56+56`, `.env` enlazado, borrar al terminar).
+
+| Prueba de actualizar encima | Resultado |
+|---|---|
+| Android: 1.0.56 profile → código → 1.0.58 profile encima (2026-12-21) | ✅ sigue dentro sin código; mismo usuario anónimo, misma sesión, 0 anónimos nuevos, fila `android 1.0.58+58` del mismo usuario |
+| iPhone: igual (2026-12-21) | ✅ sigue dentro sin código; mismo usuario anónimo, misma sesión, 0 anónimos nuevos, fila `ios 1.0.58+58` del mismo usuario |
+| Web: mismo origen `localhost:8080`, 1.0.56 → 1.0.58 | pendiente |
+| Play prueba interna / TestFlight encima de la tienda (C2) | pendiente |
 
 ## 8. Comprobaciones de servidor (cuando termines, me avisas)
 
