@@ -59,6 +59,9 @@
   `SUPABASE_ANON_KEY` (la anon legacy, que es pública y ya está en git en `build_web.sh`) y
   `ENVIRONMENT=prod`.
 - **`config/dev.json`** (en git) para desarrollo, con el mismo esquema.
+  **Hoy `dev.json` apunta a producción** (`api-bfstay`, con `ENVIRONMENT=dev`) porque BF-Stay no
+  tiene Supabase de desarrollo. Cuando exista (Fase 7, en `lokisoft-dev`), `dev.json` pasará a
+  apuntar ahí. Para medir Cloud directo se usa un `config/local*.json` (ignorado por git).
 - Todas las builds se hacen con `--dart-define-from-file=config/prod.json`: AAB, IPA y web.
 - **`AppConfig`**:
   - en **release** (`kReleaseMode`) **ignora `dotenv`** y solo usa los valores de compilación;
@@ -72,8 +75,10 @@
   compilar. Algo como `BFSTAY_BUILD|env=prod|url=https://api-bfstay.axnoria.com|debug=false`,
   montada con los valores de compilación. Es lo que busca `build_and_verify.sh`. También se puede
   ver en Ajustes (staff).
-- **Cabecera `x-app-version: 1.0.58+58 (ios|android|web)`** en todas las peticiones (`headers` de
+- **Cabecera `x-app-version: 1.0.58+58 (ios|android)`** en todas las peticiones (`headers` de
   `Supabase.initialize`). Así Caddy registra qué versión llama, sin depender del registro de versión.
+  **En web no se envía**: una cabecera propia provoca un preflight CORS y las edge functions solo
+  permiten `authorization, x-client-info, apikey, content-type`. La web queda en el registro (§2.3).
 - `scripts/build_web.sh` pasa a usar `config/prod.json`.
 
 ### 2.2 `build_and_verify.sh` (O3)

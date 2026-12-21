@@ -5,70 +5,100 @@
       "name": "Flutter: Debug (Auto)",
       "type": "dart",
       "request": "launch",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: iPhone 15 Pro",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "iPhone 15 Pro"
+      "deviceId": "iPhone 15 Pro",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: iPhone 15",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "iPhone 15"
+      "deviceId": "iPhone 15",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: iPad Pro",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "iPad Pro (12.9-inch) (6th generation)"
+      "deviceId": "iPad Pro (12.9-inch) (6th generation)",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: Android Emulator",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "sdk_gphone64_arm64"
+      "deviceId": "sdk_gphone64_arm64",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: Chrome (Web)",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "chrome"
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: Edge (Web)",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "edge"
+      "deviceId": "edge",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: macOS",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "deviceId": "macos"
+      "deviceId": "macos",
+      "toolArgs": [
+        "--dart-define-from-file=config/dev.json"
+      ]
     },
     {
       "name": "Flutter: Profile Mode",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "flutterMode": "profile"
+      "flutterMode": "profile",
+      "toolArgs": [
+        "--dart-define-from-file=config/prod.json"
+      ]
     },
     {
       "name": "Flutter: Release Mode",
       "type": "dart",
       "request": "launch",
       "program": "lib/main.dart",
-      "flutterMode": "release"
+      "flutterMode": "release",
+      "toolArgs": [
+        "--dart-define-from-file=config/prod.json"
+      ]
     }
   ],
   "compounds": [
