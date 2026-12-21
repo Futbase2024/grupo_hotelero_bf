@@ -10,9 +10,13 @@ if [[ "$1" == "--quiet" ]]; then
     QUIET=true
 fi
 
-# Configuración de Supabase
-SUPABASE_URL="https://qwepisgdqlmqfxwqkztz.supabase.co"
-SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3ZXBpc2dkcWxtcWZ4d3FrenR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5MDYxOTIsImV4cCI6MjA4NzQ4MjE5Mn0.pUdETUpzY4wdnK54CVxUdo3BDe0GDFles82IG000SY0"
+# Configuración versionada (URL de Supabase, anon key y ENVIRONMENT=prod)
+CONFIG_FILE="config/prod.json"
+if [ ! -f "$CONFIG_FILE" ]; then
+    echo "❌ Falta $CONFIG_FILE (ejecuta el script desde la raíz del repo)"
+    exit 1
+fi
+SUPABASE_URL=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['SUPABASE_URL'])" "$CONFIG_FILE")
 
 # Dominio de producción
 DOMAIN="https://bf-stay.pages.dev"
@@ -27,9 +31,7 @@ if [ "$QUIET" = false ]; then
 fi
 
 flutter build web --release \
-  --dart-define=SUPABASE_URL=$SUPABASE_URL \
-  --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY \
-  --dart-define=ENVIRONMENT=prod \
+  --dart-define-from-file="$CONFIG_FILE" \
   --no-tree-shake-icons \
   --no-wasm-dry-run
 
