@@ -328,4 +328,12 @@ Pendientes detectados (no bloquean la 1.0.58):
 3. ✅ Fin de la espera: 14 días sin versiones antiguas activas, **contados desde que se fuerza la
    actualización** a la 1.0.58.
 4. ✅ Worker de reserva: sí, pasando a Supabase la IP real del cliente, como Caddy.
-5. Pendiente: plan gratuito o de pago del Worker, según el volumen medido.
+5. ✅ Worker de reserva en el **plan gratuito** de Cloudflare (decidido el 2026-12-21): máximo de la
+   última semana, 5.371 peticiones al día, frente a un límite de 100.000 al día del plan gratuito.
+   El detalle está en el runbook de infra-proyectos.
+
+### Infraestructura lista para la 1.0.58 (2026-12-21)
+- UptimeRobot vigilando el proxy.
+- Auto Backup de Contabo activo.
+- Avisos de Healthchecks probados.
+- Worker de reserva ensayado (A7); falta repetirlo con la build de prueba abierta (C1, guía §10).
