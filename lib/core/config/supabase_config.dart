@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_config.dart';
 
@@ -14,11 +16,55 @@ class SupabaseConfig {
     await Supabase.initialize(
       url: AppConfig.supabaseUrl,
       anonKey: AppConfig.supabaseAnonKey,
-      debug: AppConfig.isDevelopment,
+      debug: AppConfig.supabaseDebug,
+      headers: await _appVersionHeaders(),
       authOptions: const FlutterAuthClientOptions(
         authFlowType: AuthFlowType.pkce,
       ),
     );
+  }
+
+  /// Nombre de la cabecera con la versión de la app (la registra Caddy).
+  static const String appVersionHeader = 'x-app-version';
+
+  /// Cabecera `x-app-version: 1.0.58+58 (ios|android)` en todas las peticiones.
+  ///
+  /// En web no se envía: una cabecera propia obliga al navegador a hacer un
+  /// preflight CORS, y las edge functions solo permiten
+  /// `authorization, x-client-info, apikey, content-type`. La versión de la
+  /// web queda en el registro de versión.
+  static Future<Map<String, String>?> _appVersionHeaders() async {
+    if (kIsWeb) return null;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final value = appVersionHeaderValue(
+        version: info.version,
+        buildNumber: info.buildNumber,
+        platform: defaultTargetPlatform,
+      );
+      return value == null ? null : {appVersionHeader: value};
+    } catch (e) {
+      debugPrint('⚠️ [SupabaseConfig] Sin versión para $appVersionHeader: $e');
+      return null;
+    }
+  }
+
+  /// Valor de la cabecera de versión, o `null` si no es iOS ni Android o
+  /// falta la versión.
+  @visibleForTesting
+  static String? appVersionHeaderValue({
+    required String version,
+    required String buildNumber,
+    required TargetPlatform platform,
+  }) {
+    final platformName = switch (platform) {
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.android => 'android',
+      _ => null,
+    };
+    if (platformName == null || version.isEmpty) return null;
+    final build = buildNumber.isEmpty ? '' : '+$buildNumber';
+    return '$version$build ($platformName)';
   }
 
   /// Obtiene la sesión actual
