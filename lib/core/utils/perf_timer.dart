@@ -10,6 +10,12 @@ class PerfTimer {
 
   static const String logPrefix = '⏱ [perf]';
 
+  /// Marcas del arranque del huésped, en orden:
+  /// sesión validada → inicio de la home → home con la reserva.
+  static const String sessionValidatedMark = 'arranque_hasta_sesion_validada';
+  static const String homeStartMark = 'arranque_hasta_inicio_home';
+  static const String homeLoadedMark = 'arranque_hasta_home_con_reserva';
+
   /// Si se mide en esta build.
   static bool enabled = !kReleaseMode;
 

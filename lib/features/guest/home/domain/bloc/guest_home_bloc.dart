@@ -50,6 +50,9 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
       return;
     }
 
+    // Medida del arranque (solo fuera de release): la home empieza a cargar
+    PerfTimer.markOnceSinceStart(PerfTimer.homeStartMark);
+
     try {
       debugPrint('🏠 [GuestHomeBloc] Cargando booking: ${event.bookingId}');
       final booking = await PerfTimer.measure(
@@ -71,7 +74,7 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
         notifications: _pendingNotifications,
         unreadNotificationsCount: _pendingUnreadCount,
       ));
-      PerfTimer.markOnceSinceStart('arranque_hasta_home_con_reserva');
+      PerfTimer.markOnceSinceStart(PerfTimer.homeLoadedMark);
     } catch (e, stackTrace) {
       debugPrint('❌ [GuestHomeBloc] Error cargando booking: $e');
       debugPrint('❌ [GuestHomeBloc] StackTrace: $stackTrace');
