@@ -30,7 +30,9 @@ if [ "$QUIET" = false ]; then
     echo ""
 fi
 
-flutter build web --release \
+# Siempre con el Flutter del proyecto (FVM, .fvmrc): en un script de bash no
+# existe el alias flutter → fvm flutter y se usaría otro Flutter del PATH.
+fvm flutter build web --release \
   --dart-define-from-file="$CONFIG_FILE" \
   --no-tree-shake-icons \
   --no-wasm-dry-run
