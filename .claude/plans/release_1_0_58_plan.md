@@ -289,13 +289,17 @@ Bloque A — 1.0.58 (unos 2–3 días):
 - [x] A4 `build_and_verify.sh android|ios|web|all` con las comprobaciones del §2.2.
 - [x] A5 Migración del registro de versión (tabla, RPC, ROLLBACK) y el servicio en la app.
       Aplicada el 2026-12-21; pruebas 19/19 (`supabase/tests/app_version_log_pruebas.sql`).
-- [ ] A6 (infra) Script de latencia y mediciones directo/proxy, anotadas en la spec 05.
-- [ ] A7 (infra) Worker de reserva (IP real, cabeceras, WebSocket), runbook y prueba de activación,
-      de IP y de desactivación.
+- [x] A6 (infra) Script de latencia y mediciones directo/proxy, anotadas en la spec 05.
+      Hecho el 2026-12-21 (detalle en infra-proyectos).
+- [x] A7 (infra) Worker de reserva (IP real, cabeceras, WebSocket), runbook y prueba de activación,
+      de IP y de desactivación. Hecho el 2026-12-21 (detalle en infra-proyectos), **salvo** repetir
+      la prueba de activación/desactivación con la build de prueba de la 1.0.58 abierta y con
+      sesión (§4.3.3), que va con C1.
 - [ ] A8 Tests del bloque A.
 
 Cierre:
 - [ ] C1 Build de prueba contra el proxy (§4.3) y `build_and_verify.sh all`.
+      Incluye la repetición de A7 con la build de prueba (§4.3.3).
 - [ ] C2 Publicar en tiendas y web; con las dos tiendas, forzar la 1.0.58 en `app_config` y
       anotar la fecha (inicio de los 14 días).
 - [ ] C3 Inventario (infra-proyectos): Fase 4 en espera, fecha de inicio y consulta de seguimiento.
