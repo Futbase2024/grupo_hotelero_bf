@@ -355,12 +355,15 @@ Añadido durante C1 (decisión 2026-12-21):
 5. ✅ Worker de reserva en el **plan gratuito** de Cloudflare (decidido el 2026-12-21): máximo de la
    última semana, 5.371 peticiones al día, frente a un límite de 100.000 al día del plan gratuito.
    El detalle está en el runbook de infra-proyectos.
-6. ✅ (2026-12-21) Se acepta para la 1.0.58 que el arranque con el proxy supere el límite del
-   10 % (tablet Android: 1425 ms directo frente a 1786 ms proxy, +25 %; unos 1,8 s en total). El
-   salto VPS → Supabase Cloud desaparece con la migración a Supabase autoalojado. En la 1.0.58 va
-   P1 (reserva y unidades a la vez, `eb14cf8`) y dos marcas de medida del arranque; P2 (adelantar
-   la carga de la reserva mientras se valida la sesión) y P3 (retrasar `AlojamientosBloc` hasta
-   que cargue la home) van a la 1.0.59, decididos con esas marcas.
+6. ✅ (2026-12-21, actualizada) Con P1 (reserva y unidades a la vez, `eb14cf8`) el arranque ya
+   **cumple** el límite: tablet Android, series seguidas, 1447 ms directo frente a 1521 ms proxy
+   (+5 %); la carga de la reserva también cumple (277 frente a 245 ms). Queda **aceptado solo el
+   envío de mensajes**: 112 ms directo frente a 189 ms proxy (+77 ms, unos 0,19 s; la serie
+   anterior daba +48 ms). El salto VPS → Supabase Cloud desaparece con la migración a Supabase
+   autoalojado. P2 (adelantar la carga de la reserva mientras se valida la sesión) y P3 (retrasar
+   `AlojamientosBloc`) siguen en la 1.0.59 como mejora. Según las marcas nuevas, casi todo el
+   arranque es anterior a la sesión validada (1281 de 1521 ms con el proxy); de la sesión validada
+   a la home con la reserva hay unos 240 ms, que es lo máximo que podría recortar P2.
 
 ### Infraestructura lista para la 1.0.58 (2026-12-21)
 - UptimeRobot vigilando el proxy.

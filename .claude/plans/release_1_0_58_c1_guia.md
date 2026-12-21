@@ -143,6 +143,11 @@ Repite los 5 arranques y los 10 mensajes. (El recorrido funcional no hace falta 
 | Tablet Android / wifi, series seguidas (2026-12-21) | arranque_hasta_home_con_reserva | 1425 ms | 1786 ms | +361 ms (+25 %) ❌ | < 10 % |
 | Tablet Android / wifi, series seguidas | carga_reserva | 274 ms | 379 ms | +105 ms ❌ | < 50 ms |
 | Tablet Android / wifi, series seguidas | enviar_mensaje | 112 ms | 160 ms | +48 ms ✅ | < 50 ms |
+| Tablet, series seguidas **con P1** (sin el 1.er arranque) | arranque_hasta_home_con_reserva | 1447 ms | 1521 ms | +74 ms (+5 %) ✅ | < 10 % |
+| Tablet, con P1 | arranque_hasta_sesion_validada | 1142 ms | 1281 ms | +139 ms | — |
+| Tablet, con P1 | arranque_hasta_inicio_home | 1195 ms | 1330 ms | +135 ms | — |
+| Tablet, con P1 | carga_reserva | 277 ms | 245 ms | −32 ms ✅ | < 50 ms |
+| Tablet, con P1 | enviar_mensaje | 112 ms | 189 ms | +77 ms (aceptado, decisión 6) | < 50 ms |
 | (4G, opcional) | … | | | | |
 
 ### Hallazgo durante C1 (2026-12-21): la sesión guardada depende del host
