@@ -295,7 +295,10 @@ Bloque A — 1.0.58 (unos 2–3 días):
       de IP y de desactivación. Hecho el 2026-12-21 (detalle en infra-proyectos), **salvo** repetir
       la prueba de activación/desactivación con la build de prueba de la 1.0.58 abierta y con
       sesión (§4.3.3), que va con C1.
-- [ ] A8 Tests del bloque A.
+- [x] A8 Tests del bloque A (2026-12-21): `test/core/config`, `app_version_reporter_test`,
+      `perf_timer_test` (252/252 en total; lo nuevo ≥ 85 % salvo lo que llama al Supabase real) y
+      `scripts/tests/build_and_verify_test.sh` (19 casos, sin compilar). `PerfTimer` mide en
+      `--profile`: `arranque_hasta_home_con_reserva`, `carga_reserva`, `enviar_mensaje`.
 
 Cierre:
 - [ ] C1 Build de prueba contra el proxy (§4.3) y `build_and_verify.sh all`.

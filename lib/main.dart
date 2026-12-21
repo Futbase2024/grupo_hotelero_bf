@@ -17,6 +17,7 @@ import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/services/app_update_service.dart';
 import 'core/services/app_version_reporter.dart';
+import 'core/utils/perf_timer.dart';
 import 'core/services/fcm_service/fcm_service_factory.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cubit/theme_cubit.dart';
@@ -34,6 +35,8 @@ void main() async {
   // Ejecutar todo dentro de la misma zona para evitar Zone mismatch
   runZonedGuarded<Future<void>>(
     () async {
+      // C1: reloj del arranque (solo mide fuera de release).
+      PerfTimer.markAppStart();
       WidgetsFlutterBinding.ensureInitialized();
 
       // Edge-to-edge: el contenido se dibuja bajo las barras de sistema.
