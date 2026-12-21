@@ -1,7 +1,10 @@
+import 'package:bf_stay/core/config/app_config.dart';
 import 'package:bf_stay/core/config/supabase_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   group('SupabaseConfig.appVersionHeaderValue', () {
@@ -102,6 +105,40 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
       expect(await SupabaseConfig.appVersionHeaders(isWeb: false), isNull);
+    });
+  });
+
+  group('SupabaseConfig.authOptions (sesión guardada)', () {
+    test('la clave es la de las versiones <= 1.0.56 (host de Supabase Cloud)', () {
+      expect(SupabaseConfig.authStorageKey, 'sb-qwepisgdqlmqfxwqkztz-auth-token');
+    });
+
+    test('no depende de la URL configurada (proxy api-bfstay)', () {
+      final derivedFromCurrentUrl =
+          'sb-${Uri.parse(AppConfig.supabaseUrl).host.split('.').first}-auth-token';
+      expect(derivedFromCurrentUrl, isNot(SupabaseConfig.authStorageKey));
+    });
+
+    test('las opciones guardan la sesión con esa clave y usan PKCE', () {
+      final options = SupabaseConfig.authOptions();
+
+      expect(options.authFlowType, AuthFlowType.pkce);
+      expect(options.localStorage, isA<SharedPreferencesLocalStorage>());
+      expect(
+        (options.localStorage! as SharedPreferencesLocalStorage).persistSessionKey,
+        SupabaseConfig.authStorageKey,
+      );
+    });
+
+    test('lee la sesión que dejó la 1.0.56 en el móvil', () async {
+      SharedPreferences.setMockInitialValues({
+        'sb-qwepisgdqlmqfxwqkztz-auth-token': '{"access_token":"sesion-1.0.56"}',
+      });
+      final storage = SupabaseConfig.authOptions().localStorage!;
+      await storage.initialize();
+
+      expect(await storage.hasAccessToken(), isTrue);
+      expect(await storage.accessToken(), '{"access_token":"sesion-1.0.56"}');
     });
   });
 }

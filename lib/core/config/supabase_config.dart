@@ -18,9 +18,26 @@ class SupabaseConfig {
       anonKey: AppConfig.supabaseAnonKey,
       debug: AppConfig.supabaseDebug,
       headers: await appVersionHeaders(isWeb: kIsWeb),
-      authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.pkce,
-      ),
+      authOptions: authOptions(),
+    );
+  }
+
+  /// Clave con la que se guarda la sesión (SharedPreferences en móvil,
+  /// `localStorage` en web).
+  ///
+  /// Es la que generaban las versiones <= 1.0.56: `supabase_flutter` la deriva
+  /// del host de la URL (`sb-<primer trozo del host>-auth-token`). Se fija a
+  /// propósito: si dependiera de la URL, pasar al proxy (`api-bfstay`), al
+  /// Worker de reserva o al Supabase autoalojado cerraría la sesión de todos
+  /// los usuarios al actualizar. NO cambiar.
+  static const String authStorageKey = 'sb-qwepisgdqlmqfxwqkztz-auth-token';
+
+  /// Opciones de Auth: PKCE y la sesión guardada siempre en [authStorageKey].
+  @visibleForTesting
+  static FlutterAuthClientOptions authOptions() {
+    return FlutterAuthClientOptions(
+      authFlowType: AuthFlowType.pkce,
+      localStorage: SharedPreferencesLocalStorage(persistSessionKey: authStorageKey),
     );
   }
 
