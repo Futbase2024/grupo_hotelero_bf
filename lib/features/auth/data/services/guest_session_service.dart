@@ -23,6 +23,11 @@ class GuestSessionService {
   static const _keyCheckInCompleted = 'guest_checkin_completed';
   static const _keySupabaseUserId = 'guest_supabase_user_id';
 
+  /// Aviso pendiente de "reserva abierta en otro dispositivo". No lo borra
+  /// [clearSession]: se guarda justo antes de cerrar la sesión y lo consume la
+  /// pantalla de acceso con código.
+  static const _keyAccessLostOnOtherDevice = 'guest_access_lost_on_other_device';
+
   /// Guarda la sesión del huésped en local y crea/authentica sesión anónima en Supabase
   Future<void> saveSession({
     required String bookingCode,
@@ -46,6 +51,8 @@ class GuestSessionService {
       prefs.setString(_keyCheckinDate, checkinDate.toIso8601String()),
       prefs.setString(_keyCheckoutDate, checkoutDate.toIso8601String()),
       if (supabaseUserId != null) prefs.setString(_keySupabaseUserId, supabaseUserId),
+      // Con un login correcto ya no tiene sentido un aviso pendiente.
+      prefs.remove(_keyAccessLostOnOtherDevice),
     ]);
 
     debugPrint('💾 [GuestSessionService] Sesión guardada: $bookingCode, supabaseUserId: $supabaseUserId');
@@ -141,6 +148,13 @@ class GuestSessionService {
   /// Obtiene el ID de usuario de Supabase actual
   String? get currentSupabaseUserId => _supabase.auth.currentUser?.id;
 
+  /// Código de reserva guardado al entrar, sin efectos secundarios (no crea
+  /// sesión ni migra datos, a diferencia de [getSession]).
+  Future<String?> getSavedBookingCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyBookingCode);
+  }
+
   /// Obtiene la sesión actual del huésped
   Future<GuestSession?> getSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -234,6 +248,22 @@ class GuestSessionService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyCheckInCompleted, true);
     debugPrint('✅ [GuestSessionService] Check-in marcado como completado');
+  }
+
+  /// Guarda el aviso de que la reserva ha dejado de ser de este dispositivo
+  /// (normalmente porque se ha canjeado el código en otro móvil).
+  Future<void> markAccessLostOnOtherDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyAccessLostOnOtherDevice, true);
+  }
+
+  /// Devuelve si hay un aviso de "reserva abierta en otro dispositivo"
+  /// pendiente y lo borra (solo se muestra una vez).
+  Future<bool> consumeAccessLostOnOtherDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    final pending = prefs.getBool(_keyAccessLostOnOtherDevice) ?? false;
+    if (pending) await prefs.remove(_keyAccessLostOnOtherDevice);
+    return pending;
   }
 
   /// Limpia la sesión del huésped

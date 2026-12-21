@@ -60,3 +60,6 @@ supabase/functions/*firebase*.json
 
 # Caché local del CLI de Cloudflare (incluye datos de la cuenta)
 .wrangler/
+
+# Extracción local del AAB (binarios de compilación, no se versionan)
+aab_extract/

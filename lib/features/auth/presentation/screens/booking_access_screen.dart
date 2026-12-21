@@ -9,6 +9,7 @@ import '../../../../core/theme/responsive.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/bloc/auth_bloc.dart';
 import '../formatters/bf_code_formatter.dart';
+import '../widgets/booking_on_other_device_dialog.dart';
 
 /// Pantalla de acceso para huéspedes mediante código de reserva
 class BookingAccessScreen extends StatefulWidget {
@@ -21,6 +22,23 @@ class BookingAccessScreen extends StatefulWidget {
 class _BookingAccessScreenState extends State<BookingAccessScreen> {
   final _formKey = GlobalKey<FormState>();
   final _bookingCodeController = TextEditingController(text: BfCodeFormatter.initialValue);
+
+  @override
+  void initState() {
+    super.initState();
+    // La sesión se cerró porque la reserva se abrió en otro dispositivo: se
+    // avisa antes de pedir el código otra vez.
+    final authState = context.read<AuthBloc>().state;
+    if (authState is AuthUnauthenticated && authState.accessLostOnOtherDevice) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showAccessLostNotice());
+    }
+  }
+
+  Future<void> _showAccessLostNotice() async {
+    if (!mounted) return;
+    context.read<AuthBloc>().add(const AuthAccessLostNoticeShown());
+    await BookingOnOtherDeviceDialog.show(context);
+  }
 
   @override
   void dispose() {
@@ -44,6 +62,10 @@ class _BookingAccessScreenState extends State<BookingAccessScreen> {
           listener: (context, state) {
             if (state is AuthError) {
               _showErrorDialog(context, state.message);
+            }
+
+            if (state is AuthUnauthenticated && state.accessLostOnOtherDevice) {
+              _showAccessLostNotice();
             }
 
             if (state is AuthAuthenticated) {

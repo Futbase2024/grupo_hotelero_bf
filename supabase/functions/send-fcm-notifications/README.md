@@ -25,46 +25,45 @@ supabase secrets set FIREBASE_PROJECT_ID=tu-project-id
 supabase secrets set FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@tu-project-id.iam.gserviceaccount.com
 
 supabase secrets set FIREBASE_PRIVATE_KEY="$(cat firebase-key.json | jq -r '.private_key')"
-
-# Opcional: API secret para autorización
-supabase secrets set FCM_API_SECRET=tu-api-secret-personalizado
 ```
+
+## Autenticación (obligatoria desde 2026-12-19)
+
+La función se despliega con `verify_jwt = false` (la BD la llama sin JWT) y
+comprueba la autenticación en el código. Acepta **una** de estas:
+
+| Llamador | Cabecera | Alcance |
+|----------|----------|---------|
+| BD (cron / triggers) | `x-internal-secret: <secreto de Vault internal_functions_secret>` | Toda la cola + limpieza de tokens inválidos |
+| Servidor (manual) | `Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>` | Toda la cola + limpieza de tokens inválidos |
+| App, staff (tras encolar) | `Authorization: Bearer <JWT del usuario>` (lo pone `functions.invoke`) | Solo las filas con `created_by = uid`; nunca borra tokens |
+
+Vía JWT: se rechazan los usuarios anónimos (`is_anonymous`) y los que no son
+staff (`is_staff_user`). `notification_queue.created_by` lo fija el trigger
+`trg_guard_notification_queue_insert` (no el cliente); las filas que encola el
+servidor tienen `created_by = NULL` y solo las procesa la vía interna.
+
+La anon key no sirve. Cualquier otra petición → `401`.
 
 ### 3. Deployar la Edge Function
 
 ```bash
 # Desde la raíz del proyecto
-supabase functions deploy send-fcm-notifications
+supabase functions deploy send-fcm-notifications --no-verify-jwt
 ```
 
-### 4. Configurar pg_cron (procesamiento automático)
+### 4. pg_cron (procesamiento automático)
 
-Ejecuta este SQL en el editor de Supabase:
-
-```sql
--- Procesar notificaciones cada minuto
-SELECT cron.schedule(
-  'process-fcm-notifications',
-  '* * * * *',
-  $$
-  SELECT net.http_post(
-    url := 'https://qwepisgdqlmqfxwqkztz.supabase.co/functions/v1/send-fcm-notifications',
-    headers := '{"Content-Type": "application/json"}'::jsonb,
-    body := '{}'::jsonb
-  );
-  $$
-);
-```
+Lo programa la migración `20261219100000_send_fcm_notifications_internal_secret.sql`
+(job `process-stuck-notifications`, cada 5 min, con `x-internal-secret`).
 
 ## Uso Manual
-
-Para procesar notificaciones manualmente:
 
 ```bash
 curl -X POST \
   'https://qwepisgdqlmqfxwqkztz.supabase.co/functions/v1/send-fcm-notifications' \
   -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer tu-api-secret' \
+  -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
   -d '{}'
 ```
 

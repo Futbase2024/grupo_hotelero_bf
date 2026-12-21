@@ -8,6 +8,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../auth/domain/bloc/auth_bloc.dart';
 import '../../domain/bloc/conversations_bloc.dart';
 import '../widgets/conversation_tile.dart';
+import '../widgets/conversations_archive_bar.dart';
 import '../widgets/conversations_search_field.dart';
 
 // ignore: avoid_classes_with_only_static_members
@@ -124,14 +125,31 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     }
 
     if (state is ConversationsLoaded) {
+      final archiveBar = ConversationsArchiveBar(
+        showArchived: state.showArchived,
+        recentDays: kConversationsRecentWindow.inDays,
+        isBusy: state.isRefreshing,
+        onToggle: () => context
+            .read<ConversationsBloc>()
+            .add(const ConversationsArchivedToggled()),
+      );
+
+      // La barra sale también sin conversaciones: si no hay recientes, es la
+      // única forma de llegar a las archivadas.
       if (!state.hasConversations) {
-        return _buildEmptyState(context);
+        return Column(
+          children: [
+            archiveBar,
+            Expanded(child: _buildEmptyState(context)),
+          ],
+        );
       }
 
       // El buscador se mantiene visible aunque el filtro no devuelva nada, o
       // no habría forma de corregir la búsqueda.
       return Column(
         children: [
+          archiveBar,
           ConversationsSearchField(
             initialValue: state.searchQuery,
             onChanged: (query) => context

@@ -11,6 +11,7 @@ import 'package:bf_stay/features/auth/domain/bloc/auth_bloc.dart';
 import 'package:bf_stay/features/guest/checkout/presentation/bloc/checkout_bloc.dart';
 import 'package:bf_stay/features/guest/checkout/presentation/bloc/checkout_event.dart';
 import 'package:bf_stay/features/guest/checkout/presentation/bloc/checkout_state.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla de Check-out para huespedes
 class CheckoutScreen extends StatefulWidget {
@@ -50,7 +51,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               return const _SuccessView();
             }
             if (state is CheckoutError) {
-              return _ErrorView(message: state.message, bookingId: widget.bookingId);
+              return BookingAccessLostGate(
+                error: state.message,
+                child: _ErrorView(message: state.message, bookingId: widget.bookingId),
+              );
             }
             return const _LoadingView();
           },

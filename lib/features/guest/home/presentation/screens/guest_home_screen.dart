@@ -22,6 +22,7 @@ import 'package:bf_stay/shared/widgets/exit_confirmation_dialog.dart';
 import '../../domain/bloc/guest_home_bloc.dart';
 import '../../domain/bloc/guest_home_event.dart';
 import '../../domain/bloc/guest_home_state.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla principal del huesped
 class GuestHomeScreen extends StatelessWidget {
@@ -938,7 +939,10 @@ class _StayInfoCard extends StatelessWidget {
         }
 
         if (state is GuestHomeError) {
-          return _buildErrorCard(context, state.message);
+          return BookingAccessLostGate(
+            error: state.message,
+            child: _buildErrorCard(context, state.message),
+          );
         }
 
         if (state is GuestHomeNoBooking) {

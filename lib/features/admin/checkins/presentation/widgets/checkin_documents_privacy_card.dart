@@ -153,6 +153,8 @@ class _CheckinDocumentsPrivacyCardState extends State<CheckinDocumentsPrivacyCar
   String? _reasonLabel(BuildContext context) {
     final l10n = S.of(context);
     switch (_status.scheduledReason) {
+      case DocumentDeletionReason.afterCheckout:
+        return l10n.admin_docs_privacy_reason_after_checkout;
       case DocumentDeletionReason.validated24h:
         return l10n.admin_docs_privacy_reason_validated;
       case DocumentDeletionReason.bookingCancelled:

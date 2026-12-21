@@ -12,6 +12,8 @@ import '../../domain/repositories/places_repository.dart';
 import '../widgets/category_filter_chip.dart';
 import '../widgets/level_filter_chip.dart';
 import '../widgets/place_card.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla principal de "¿Qué ver?"
 class QueVerScreen extends StatelessWidget {
@@ -45,6 +47,8 @@ class _QueVerBody extends StatelessWidget {
     return BlocConsumer<QueVerBloc, QueVerState>(
       listener: (context, state) {
         if (state is QueVerError) {
+          // Reserva abierta en otro dispositivo: se revalida la sesión, sin aviso técnico.
+          if (BookingAccessGuard.instance.report(state.message)) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -72,7 +76,10 @@ class _QueVerBody extends StatelessWidget {
               )
             else if (state is QueVerError)
               SliverFillRemaining(
-                child: _ErrorView(message: state.message),
+                child: BookingAccessLostGate(
+                  error: state.message,
+                  child: _ErrorView(message: state.message),
+                ),
               )
             else if (state is QueVerLoaded) ...[
               // Filtros de nivel

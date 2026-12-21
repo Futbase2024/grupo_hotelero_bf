@@ -38,7 +38,7 @@
 -- check-in un email distinto del de su reserva, su perfil no se guarda (la app
 -- ya ignora ese error: "guardado secundario").
 --
--- NO corrige la contraseña común de los huéspedes (BFGuest2024!, escrita en la
+-- NO corrige la contraseña común de los huéspedes (escrita en la
 -- app y visible en la web pública): quien la use entra como ese huésped y pasa
 -- estas guardas. Eso exige un cambio en la app (aparte).
 --

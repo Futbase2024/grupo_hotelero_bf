@@ -11,12 +11,15 @@ Definidas en SQL (`booking_documents_deletion_schedule`):
 
 | Situación | Cuándo se borra | `deleted_reason` |
 |---|---|---|
-| Check-in validado | 24 h después de `checkins.validated_at` | `validated_24h` |
+| Reserva no cancelada (validada o no) | Al día siguiente del `checkout_date`, 00:00 (Madrid) | `after_checkout` |
 | Reserva cancelada | En la siguiente pasada | `booking_cancelled` |
-| Nunca validada ni cancelada | Al día siguiente del `checkout_date` (Madrid) | `checkout_not_validated` |
 | Retención activa (`booking_document_retentions`) | Nunca, hasta quitarla | — |
 | Botón "Eliminar ahora" del panel | Al momento (lo hace la app) | `manual` |
 | Archivo sin fila en `guest_documents` (huérfano) | Pasadas 24 h desde la subida | — (no hay fila) |
+
+Motivos históricos (regla anterior al 2026-12-05, migración
+`20261205100000_guest_documents_delete_after_checkout.sql`): `validated_24h`
+(24 h tras validar el check-in) y `checkout_not_validated`.
 
 ⚠️ Una imagen borrada **no se puede recuperar** (las copias de seguridad de
 Supabase no incluyen el Storage). Si hay una incidencia, activar la retención

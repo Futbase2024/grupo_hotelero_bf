@@ -10,6 +10,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/utils/image_decode_size.dart';
 import '../../domain/entities/place_entity.dart';
 import '../../domain/repositories/places_repository.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Tag para logs de esta pantalla
 const String _logTag = '🖼️ [PlaceDetail]';
@@ -123,56 +124,59 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
     }
 
     if (_error != null) {
-      return Scaffold(
-        backgroundColor: isDark ? AppColors.black : AppColors.gray50,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.gold),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/');
-              }
-            },
+      return BookingAccessLostGate(
+        error: _error,
+        child: Scaffold(
+          backgroundColor: isDark ? AppColors.black : AppColors.gray50,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.gold),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/');
+                }
+              },
+            ),
           ),
-        ),
-        body: SafeArea(
-          top: false,
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: AppColors.error),
-                const SizedBox(height: 16),
-                Text(
-                  S.of(context).guest_que_ver_error_loading,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.getTextPrimaryColor(context),
+          body: SafeArea(
+            top: false,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 64, color: AppColors.error),
+                  const SizedBox(height: 16),
+                  Text(
+                    S.of(context).guest_que_ver_error_loading,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.getTextPrimaryColor(context),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.getTextSecondaryColor(context),
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColors.getTextSecondaryColor(context),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: _loadPlace,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: AppColors.white,
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: _loadPlace,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.gold,
+                      foregroundColor: AppColors.white,
+                    ),
+                    child: Text(S.of(context).common_retry),
                   ),
-                  child: Text(S.of(context).common_retry),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

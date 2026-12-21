@@ -8,6 +8,8 @@ import '../../domain/entities/conversation_entity.dart';
 import '../../domain/entities/message_change.dart';
 import '../../domain/entities/message_entity.dart';
 import '../services/chat_media_service.dart';
+import 'chunked_in_filter.dart';
+import 'conversation_activity_filter.dart';
 
 /// DataSource para operaciones de chat con Supabase
 class ChatDatasource {
@@ -327,8 +329,11 @@ class ChatDatasource {
 
   /// Obtiene todas las conversaciones de una propiedad (para admin/staff)
   /// ✅ OPTIMIZADO: batch queries en lugar de N+1
+  ///
+  /// Con [activeWithin], solo las que han tenido actividad en ese periodo.
   Future<List<ConversationEntity>> getConversationsByProperty({
     required String propertyId,
+    Duration? activeWithin,
   }) async {
     final response = await _client
         .from(SupabaseTables.conversations)
@@ -339,14 +344,21 @@ class ChatDatasource {
         .map((c) => c['id'] as String)
         .toList();
 
-    return _getConversationsBatch(conversationIds, propertyId);
+    return _getConversationsBatch(
+      conversationIds,
+      propertyId,
+      activeSince: _sinceOrNull(activeWithin),
+    );
   }
 
   /// Obtiene todas las conversaciones donde el usuario es participante
   /// ✅ OPTIMIZADO: batch queries en lugar de N+1
+  ///
+  /// Con [activeWithin], solo las que han tenido actividad en ese periodo.
   Future<List<ConversationEntity>> getConversationsForUser({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) async {
     final participantResponse = await _client
         .from(SupabaseTables.conversationParticipants)
@@ -359,7 +371,11 @@ class ChatDatasource {
         .map((p) => p['conversation_id'] as String)
         .toList();
 
-    return _getConversationsBatch(conversationIds, propertyId);
+    return _getConversationsBatch(
+      conversationIds,
+      propertyId,
+      activeSince: _sinceOrNull(activeWithin),
+    );
   }
 
   /// Obtiene los mensajes de una conversación
@@ -598,9 +614,14 @@ class ChatDatasource {
   /// Suscribe a cambios en las conversaciones de un usuario en tiempo real
   /// Incluye actualización de unread_count y último mensaje
   /// ✅ OPTIMIZADO: Batch queries + throttle para evitar N+1 y disparos continuos
+  ///
+  /// [activeWithin] se cuenta desde cada emisión, no desde la suscripción,
+  /// para que la ventana no se quede congelada si la pantalla sigue abierta
+  /// durante días.
   Stream<List<ConversationEntity>> watchUserConversations({
     required String userId,
     String? propertyId,
+    Duration? activeWithin,
   }) {
     _log('watchUserConversations - userId: $userId, propertyId: $propertyId');
 
@@ -627,11 +648,20 @@ class ChatDatasource {
 
           _log('watchUserConversations - ${conversationIds.length} conversaciones');
 
-          return await _getConversationsBatch(conversationIds, propertyId);
+          return await _getConversationsBatch(
+            conversationIds,
+            propertyId,
+            activeSince: _sinceOrNull(activeWithin, now: now),
+          );
         })
         .where((result) => result != null)
         .cast<List<ConversationEntity>>();
   }
+
+  /// Fecha desde la que una conversación cuenta como reciente, o null para
+  /// cargarlas todas.
+  static DateTime? _sinceOrNull(Duration? activeWithin, {DateTime? now}) =>
+      activeWithin == null ? null : (now ?? DateTime.now()).subtract(activeWithin);
 
   /// Tamaño de página de PostgREST: Supabase corta cada respuesta en 1000
   /// filas (`db-max-rows`).
@@ -663,13 +693,16 @@ class ChatDatasource {
   Future<List<dynamic>> _fetchBookingsInfoBatch(List<String> bookingIds) async {
     if (bookingIds.isEmpty) return const [];
     try {
-      return await _fetchAllPages(
-        (from, to) => _client
-            .from(SupabaseTables.bookings)
-            .select('id, booking_code, guest_first_name, last_name')
-            .inFilter('id', bookingIds)
-            .order('id', ascending: true)
-            .range(from, to),
+      return await fetchInChunks<String>(
+        bookingIds,
+        (chunk) => _fetchAllPages(
+          (from, to) => _client
+              .from(SupabaseTables.bookings)
+              .select('id, booking_code, guest_first_name, last_name')
+              .inFilter('id', chunk)
+              .order('id', ascending: true)
+              .range(from, to),
+        ),
       );
     } catch (e) {
       _logError('Error obteniendo info de bookings', e);
@@ -680,37 +713,52 @@ class ChatDatasource {
   /// ✅ OPTIMIZACIÓN: Obtiene múltiples conversaciones en batch (4 queries en lugar de N*3)
   Future<List<ConversationEntity>> _getConversationsBatch(
     List<String> conversationIds,
-    String? propertyId,
-  ) async {
+    String? propertyId, {
+    DateTime? activeSince,
+  }) async {
     if (conversationIds.isEmpty) return [];
 
     try {
-      // 1. Obtener todas las conversaciones en un solo query
-      var conversationsQuery = _client
-          .from(SupabaseTables.conversations)
-          .select('''
-            id,
-            property_id,
-            booking_id,
-            created_at
-          ''')
-          .inFilter('id', conversationIds);
+      // Todas las consultas con `in.(...)` van por tandas (fetchInChunks):
+      // con cientos de ids en una sola URL la pasarela de la API responde
+      // `400 Bad Request` (le pasó al admin al llegar a 547 conversaciones).
 
-      // Filtrar por propertyId si se especifica
-      if (propertyId != null) {
-        conversationsQuery = conversationsQuery.eq('property_id', propertyId);
-      }
+      // 1. Conversaciones (por tandas; paginadas por si una tanda crece)
+      final conversationsResponse = await fetchInChunks<String>(
+        conversationIds,
+        (chunk) => _fetchAllPages((from, to) {
+          var query = _client
+              .from(SupabaseTables.conversations)
+              .select('''
+                id,
+                property_id,
+                booking_id,
+                created_at
+              ''')
+              .inFilter('id', chunk);
 
-      final conversationsResponse = await conversationsQuery;
+          // Filtrar por propertyId si se especifica
+          if (propertyId != null) {
+            query = query.eq('property_id', propertyId);
+          }
+
+          // Solo las recientes; las demás se ven con «Ver archivadas».
+          if (activeSince != null) {
+            query = query.or(recentActivityOrFilter(activeSince));
+          }
+
+          return query.order('id', ascending: true).range(from, to);
+        }),
+      );
 
       if (conversationsResponse.isEmpty) return [];
 
-      final filteredConversationIds = (conversationsResponse as List)
+      final filteredConversationIds = conversationsResponse
           .map((c) => c['id'] as String)
           .toList();
 
       // Ids de bookings a partir de las conversaciones (ya disponibles).
-      final bookingIds = (conversationsResponse as List)
+      final bookingIds = conversationsResponse
           .map((c) => c['booking_id'] as String?)
           .whereType<String>()
           .toSet()
@@ -722,19 +770,22 @@ class ChatDatasource {
       // (antes eran round-trips secuenciales que sumaban latencia).
       final batchResults = await Future.wait<List<dynamic>>([
         // 2. Participantes de todas las conversaciones
-        _fetchAllPages(
-          (from, to) => _client
-              .from(SupabaseTables.conversationParticipants)
-              .select('''
-                conversation_id,
-                user_id,
-                role,
-                created_at
-              ''')
-              .inFilter('conversation_id', filteredConversationIds)
-              .order('conversation_id', ascending: true)
-              .order('user_id', ascending: true)
-              .range(from, to),
+        fetchInChunks<String>(
+          filteredConversationIds,
+          (chunk) => _fetchAllPages(
+            (from, to) => _client
+                .from(SupabaseTables.conversationParticipants)
+                .select('''
+                  conversation_id,
+                  user_id,
+                  role,
+                  created_at
+                ''')
+                .inFilter('conversation_id', chunk)
+                .order('conversation_id', ascending: true)
+                .order('user_id', ascending: true)
+                .range(from, to),
+          ),
         ),
         // 6. Último mensaje de cada conversación.
         //
@@ -744,24 +795,27 @@ class ChatDatasource {
         // el cliente: al pasar de 1000 mensajes, PostgREST truncaba la
         // respuesta y las conversaciones más inactivas se quedaban sin
         // previsualización.
-        _fetchAllPages(
-          (from, to) => _client
-              .from(SupabaseTables.conversationLastMessages)
-              .select('''
-                id,
-                conversation_id,
-                sender_user_id,
-                msg_type,
-                content,
-                created_at,
-                read_at,
-                file_name,
-                file_size,
-                mime_type
-              ''')
-              .inFilter('conversation_id', filteredConversationIds)
-              .order('conversation_id', ascending: true)
-              .range(from, to),
+        fetchInChunks<String>(
+          filteredConversationIds,
+          (chunk) => _fetchAllPages(
+            (from, to) => _client
+                .from(SupabaseTables.conversationLastMessages)
+                .select('''
+                  id,
+                  conversation_id,
+                  sender_user_id,
+                  msg_type,
+                  content,
+                  created_at,
+                  read_at,
+                  file_name,
+                  file_size,
+                  mime_type
+                ''')
+                .inFilter('conversation_id', chunk)
+                .order('conversation_id', ascending: true)
+                .range(from, to),
+          ),
         ),
         // 7. Info de bookings (tolerante a fallos)
         _fetchBookingsInfoBatch(bookingIds),

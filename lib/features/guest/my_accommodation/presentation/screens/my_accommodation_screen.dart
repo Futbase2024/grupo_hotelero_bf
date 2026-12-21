@@ -18,6 +18,7 @@ import 'package:bf_stay/features/guest/guest_access/domain/entities/guest_access
 import 'package:bf_stay/features/guest/guest_access/domain/repositories/guest_access_repository.dart';
 import 'package:bf_stay/shared/utils/unit_image_helper.dart';
 import 'package:bf_stay/features/guest/my_accommodation/presentation/screens/access_instructions_screen.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla de Mi Alojamiento para el huesped
 class MyAccommodationScreen extends StatefulWidget {
@@ -121,6 +122,8 @@ class _MyAccommodationScreenState extends State<MyAccommodationScreen> {
         });
       }
     } catch (e) {
+      // Reserva abierta en otro dispositivo (42501/PGRST116): revalida la sesión.
+      BookingAccessGuard.instance.report(e);
       if (mounted) {
         setState(() {
           _error = s.guest_accommodation_error_loading;
@@ -1162,6 +1165,8 @@ class _MyAccommodationScreenState extends State<MyAccommodationScreen> {
       }
     } catch (e) {
       debugPrint('Error general: $e');
+      // Reserva abierta en otro dispositivo: sin aviso técnico, revalida la sesión.
+      if (BookingAccessGuard.instance.report(e)) return;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

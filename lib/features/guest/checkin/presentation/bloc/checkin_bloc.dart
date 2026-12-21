@@ -494,6 +494,14 @@ class CheckinBloc extends Bloc<CheckinEvent, CheckinState> {
 
         emit(const CheckinSuccess());
       } catch (e) {
+        // El servidor rechaza el envío si faltan documentos (submit_guest_checkin).
+        if (e.toString().contains('missing_guest_documents')) {
+          emit(const CheckinError(
+            'Faltan documentos de algún huésped. Desliza hacia abajo para '
+            'recargar y sube los que falten.',
+          ));
+          return;
+        }
         emit(CheckinError('Error al enviar check-in: $e'));
       }
     }
@@ -558,6 +566,45 @@ class CheckinBloc extends Bloc<CheckinEvent, CheckinState> {
     return merged;
   }
 
+  /// Combina la lista local con la guardada en BD tras un refresco.
+  ///
+  /// Antes se sustituía la lista local por la de BD: los huéspedes aún sin
+  /// guardar (sin id) desaparecían, `allDocumentsComplete` daba true y se
+  /// podía enviar el check-in con documentos de menos (BF-K2H5-QD7L).
+  ///
+  /// - Huésped local ya guardado → se toma la versión de BD (más reciente).
+  /// - Huésped local sin guardar → se conserva tal cual (progreso del usuario).
+  /// - Huésped en BD que no está en local → se añade.
+  /// - Si aún faltan plazas según la reserva → se completan con huecos vacíos.
+  @visibleForTesting
+  List<GuestEntity> refreshGuests({
+    required List<GuestEntity> local,
+    required List<GuestEntity> saved,
+    required CheckinBookingData bookingData,
+  }) {
+    final savedById = {
+      for (final g in saved)
+        if (g.id != null) g.id!: g,
+    };
+    final usedIds = <String>{};
+
+    final combined = <GuestEntity>[];
+    for (final guest in local) {
+      final dbGuest = guest.id != null ? savedById[guest.id] : null;
+      if (dbGuest != null) {
+        combined.add(dbGuest);
+        usedIds.add(dbGuest.id!);
+      } else if (guest.id == null) {
+        combined.add(guest);
+      }
+    }
+    combined.addAll(
+      saved.where((g) => g.id == null || !usedIds.contains(g.id)),
+    );
+
+    return _mergeGuestsWithBooking(existing: combined, bookingData: bookingData);
+  }
+
   /// Convierte string a DocumentType
   DocumentType? _parseDocumentType(String? value) {
     if (value == null) return null;
@@ -591,7 +638,11 @@ class CheckinBloc extends Bloc<CheckinEvent, CheckinState> {
 
       emit(currentState.copyWith(
         bookingData: bookingData,
-        guests: existingGuests,
+        guests: refreshGuests(
+          local: currentState.guests,
+          saved: existingGuests,
+          bookingData: bookingData,
+        ),
       ));
       debugPrint('✅ [CheckinBloc] Datos refrescados');
     }
