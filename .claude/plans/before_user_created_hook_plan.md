@@ -1,6 +1,7 @@
 # Plan: hook "Before User Created" (cerrar el alta con email)
 
-> Estado: **preparado, sin aplicar** (2026-12-21).
+> Estado: **✅ aplicado y ACTIVO desde el 2026-12-21** (migración en el SQL Editor, hook activado
+> en Authentication > Hooks; pruebas 1–6 hechas, ver "Resultado de las pruebas").
 > Migración: `supabase/migrations/20261221100000_before_user_created_hook.sql` (+ ROLLBACK).
 
 ## Por qué
@@ -27,20 +28,22 @@ No se puede desactivar "Allow new users to sign up" en el panel, porque eso tamb
 | Alta | Ejemplo | Resultado |
 |---|---|---|
 | Anónima (`is_anonymous = true`) | `signInAnonymously()` de la app y de la web | ✅ pasa |
-| Email en `private.signup_allowlist`, no caducado | staff creado en el panel o invitado | ✅ pasa |
+| Staff desde el panel ("Add user > Create new user") | alta manual de staff | ✅ pasa **sin lista**: el panel no pasa por el hook (comprobado el 2026-12-21, prueba 6) |
+| Email en `private.signup_allowlist`, no caducado | alta por API o invitación | ✅ pasa |
 | Email/contraseña por `/signup` | app ≤1.0.54 sin actualizar, scripts | ❌ 403 |
 | Magic link / OTP que crearía usuario | `signInWithOtp` con email nuevo | ❌ 403 |
 | Teléfono, OAuth, SSO (no se usan) | — | ❌ 403 |
-| Staff/invitación sin apuntar antes en la lista | "Add user" / "Invite" del panel | ❌ 403 si el hook se ejecuta en esa vía (**a comprobar en la prueba 4**) |
 
 No afecta a los usuarios que ya existen: login, refresh y cambio de contraseña no crean usuario.
 
-**Procedimiento para dar de alta staff** con el hook activo:
+**Alta de staff:** desde el panel (Authentication > Users > Add user > Create new user, con
+*Auto Confirm User*) **no hace falta la lista**; después, asignar el rol en `user_roles`.
+La lista solo hace falta para altas por API o por invitación (no probado con "Invite"; si se usa,
+apuntar antes el email):
 ```sql
 insert into private.signup_allowlist (email, reason)
 values ('persona@dominio.com', 'staff recepción');   -- caduca en 7 días
 ```
-Después, se crea el usuario en el panel (o se le invita) y se le asigna el rol en `user_roles`.
 
 **Fuera del alcance del hook:** un usuario anónimo que se convierte en permanente con
 `updateUser({email, password})`. Eso no crea un usuario nuevo, así que este hook no lo ve. La app
@@ -114,7 +117,7 @@ en `bf-stay.pages.dev`.
   altas del panel. Si lo crea, el panel no pasa por el hook: se apunta en el plan y se borra ese
   usuario.
 - 4b. Apuntar `prueba-hook-staff@axnoria.com` en la lista, crearlo desde el panel (debe crearse) y
-  borrarlo después.
+  borrarlo después. (No hecho: 4a demostró que el panel no pasa por el hook.)
 
 **5. Limpieza:** borrar los usuarios de prueba creados en los pasos 3 y 4 (anónimo incluido) y las
 filas de prueba de la lista.
@@ -122,6 +125,25 @@ filas de prueba de la lista.
 **Rollback:** desactivar el hook en el panel y, si hace falta, ejecutar el ROLLBACK.
 Nunca hay que borrar la función con el hook activo: Auth no podría crear ningún usuario, tampoco
 los anónimos.
+
+## Resultado de las pruebas (2026-12-21)
+
+- **0. Migración** aplicada en el SQL Editor. Comprobado en lectura: función (no `SECURITY
+  DEFINER`, `search_path` vacío) y tabla con RLS; `EXECUTE` para `supabase_auth_admin` (y
+  `postgres`/`service_role` por defecto), no para `anon`/`authenticated`; la lista solo legible
+  por `supabase_auth_admin`.
+- **1. Función aislada**: 8 casos sin lista (anónimo con y sin email, email, mayúsculas y espacios,
+  sin `is_anonymous`, `is_anonymous` nulo, sin email, evento sin `user`) y 4 con lista (vigente,
+  vigente con mayúsculas y espacios, otro email, caducado): **todo ok**. La parte con lista se hizo
+  con un bloque `DO` que termina en un error intencionado para deshacer la fila (el SQL Editor
+  repite la última consulta y no sirve `begin … rollback`); la lista quedó con 0 filas.
+- **2. Hook activado** en el panel: Before User Created > Postgres > `public.hook_before_user_created`.
+- **3. curl**: alta anónima → **200** con token; alta con email nuevo → **403** con el mensaje del
+  hook y sin crear usuario. Usuario anónimo de prueba borrado.
+- **Móvil 1.0.56, web (ventana privada) y login de staff**: funcionan.
+- **4a. "Add user" en el panel con un email fuera de la lista: SE CREA** → el panel no pasa por el
+  hook. El alta de staff desde el panel no necesita la lista. **4b no se hizo** (no aporta nada).
+- **5. Limpieza**: usuario del panel borrado; la lista sigue vacía.
 
 ## Seguimiento (unos días después)
 
