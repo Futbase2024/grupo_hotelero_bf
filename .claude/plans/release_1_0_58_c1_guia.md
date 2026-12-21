@@ -1,0 +1,136 @@
+# 1.0.58 — C1: prueba contra el proxy (guía paso a paso)
+
+> Parte de `release_1_0_58_plan.md` §4.3. **No es la build de tiendas**: son builds `--profile`
+> instaladas por cable. `build_and_verify.sh all` y la subida a tiendas van después (C1 final y C2).
+
+## 0. Qué se compara
+
+| Build | Config | Destino |
+|---|---|---|
+| **Proxy** | `config/prod.json` | `https://api-bfstay.axnoria.com` (Caddy → Cloud) |
+| **Directo** | `config/local_direct.json` (local, ignorado por git) | `https://qwepisgdqlmqfxwqkztz.supabase.co` |
+
+Las dos con `ENVIRONMENT=prod`; solo cambia la URL. `--profile` compila AOT como release (tiempos
+reales) pero deja salir las líneas `⏱ [perf]`:
+
+- `arranque_hasta_home_con_reserva`: desde `main()` hasta la home del huésped con la reserva cargada.
+- `carga_reserva`: la consulta de la reserva en la home.
+- `enviar_mensaje`: enviar un mensaje de texto en el chat (ida y vuelta del INSERT).
+
+## 1. Preparación
+
+1. **Dispositivos físicos** (el modo profile no funciona en el simulador de iOS):
+   - un **Android** por cable con depuración USB;
+   - el **iPhone** por cable, desbloqueado y con Modo desarrollador.
+   - `fvm flutter devices` → apunta los ids.
+2. **Una reserva de prueba** (no de un huésped real) con su código, en curso o futura, con chat.
+3. La build profile sustituye a la app de tienda en los dos móviles (en Android, con otra firma,
+   `flutter run` la desinstala antes). Se pierde la sesión de esa app; al acabar, reinstala la de
+   la tienda.
+4. Red: **la misma** para las dos builds en cada móvil (wifi de casa y, si puedes, repetir en 4G).
+
+## 2. Build proxy — instalar y entrar
+
+```bash
+fvm flutter run --profile --dart-define-from-file=config/prod.json -d <id_android>
+fvm flutter run --profile --dart-define-from-file=config/prod.json -d <id_iphone>
+```
+
+En la consola de `flutter run` debe salir al arrancar:
+`BFSTAY_BUILD|env=prod|url=https://api-bfstay.axnoria.com|debug=false`.
+
+Entra como huésped con el código de la reserva de prueba. Deja la sesión abierta.
+
+## 3. Medir el arranque (5 arranques en frío por móvil)
+
+Cada arranque: cerrar la app del todo (quitarla de recientes) y abrirla desde el icono. La sesión
+se conserva, así que entra directa a la home con la reserva.
+
+- **Android**: en otra terminal
+  `adb logcat -s flutter | grep --line-buffered "\[perf\]"`
+- **iPhone**: app **Consola** del Mac → selecciona el iPhone → busca `[perf]` → *Iniciar*.
+  (Al cerrar la app desde el móvil `flutter run` se desconecta; es normal.)
+
+Apunta los 5 valores de `arranque_hasta_home_con_reserva` y de `carga_reserva`.
+
+## 4. Medir el envío de mensajes (10 por móvil)
+
+Abre el chat y envía 10 mensajes cortos ("prueba 1"…"prueba 10"). Apunta `enviar_mensaje`.
+Desde el panel de staff (otro dispositivo o la web), comprueba que llegan **en tiempo real** y
+contesta uno: debe aparecer en el móvil sin refrescar (Realtime por el proxy).
+
+## 5. Recorrido funcional (build proxy, una vez por plataforma)
+
+Huésped:
+- [ ] Entrar con código → home con la reserva.
+- [ ] Check-in con documentos (foto del documento: Storage por el proxy).
+- [ ] Registro de viajeros.
+- [ ] Chat: enviar, recibir en tiempo real y **traducir** (edge function).
+- [ ] Notificación push (que el staff envíe un mensaje con la app del huésped en segundo plano).
+- [ ] Extras: pedir uno.
+- [ ] Fotos de la unidad y de zonas comunes cargan.
+- [ ] Checkout.
+
+Staff (login con email):
+- [ ] Login, lista de reservas, detalle.
+- [ ] Chat admin: enviar y recibir en tiempo real.
+- [ ] Fianza: `send-deposit-email` (a un email tuyo).
+- [ ] Facturas: abrir/generar una.
+- [ ] Cambiar el cajetín de la reserva de prueba (vía del admin, debe seguir igual).
+
+Push en builds profile de iOS: van por el entorno *sandbox* de APNs. Si no llegan en iOS y sí en
+Android, no es del proxy: se repite con la build de TestFlight antes de publicar.
+
+## 6. Build directo — repetir 3 y 4
+
+```bash
+fvm flutter run --profile --dart-define-from-file=config/local_direct.json -d <id_android>
+fvm flutter run --profile --dart-define-from-file=config/local_direct.json -d <id_iphone>
+```
+
+La marca debe decir `url=https://qwepisgdqlmqfxwqkztz.supabase.co`. Misma reserva, misma red.
+Repite los 5 arranques y los 10 mensajes. (El recorrido funcional no hace falta repetirlo.)
+
+## 7. Tabla de resultados (mediana de cada serie)
+
+| Móvil / red | Medida | Directo | Proxy | Diferencia | Límite |
+|---|---|---|---|---|---|
+| Android / wifi | arranque_hasta_home_con_reserva | | | | < 10 % |
+| Android / wifi | carga_reserva | | | | < 50 ms |
+| Android / wifi | enviar_mensaje | | | | < 50 ms |
+| iPhone / wifi | arranque_hasta_home_con_reserva | | | | < 10 % |
+| iPhone / wifi | carga_reserva | | | | < 50 ms |
+| iPhone / wifi | enviar_mensaje | | | | < 50 ms |
+| (4G, opcional) | … | | | | |
+
+## 8. Comprobaciones de servidor (cuando termines, me avisas)
+
+- **Registro de versión**: lo compruebo yo en lectura (`app_version_log`: filas `1.0.58+58` de
+  `ios` y `android` de la reserva de prueba y de tu staff).
+- **Caddy** (ventana de infra): en los logs de `api-bfstay`, peticiones con
+  `x-app-version: 1.0.58+58 (ios|android)` y `X-Forwarded-For` con tu IP pública real.
+- **Auth**: el login anónimo de la prueba con tu IP real (no de Cloudflare).
+
+## 9. Web (preview, sin tocar producción)
+
+1. `bash scripts/build_web.sh` (usa `config/prod.json` y FVM).
+2. Cloudflare Pages → bf-stay → *Create deployment* → entorno **Preview** (rama `c1-proxy`) →
+   subir la carpeta `build/web`. **No** a Production.
+3. Abrir la URL de preview en ventana privada: entrar con el código, chat (enviar/recibir), fotos,
+   traducir. En la pestaña *Red* del navegador, las peticiones van a `api-bfstay.axnoria.com` y
+   ninguna lleva `x-app-version` (es lo esperado en web).
+
+## 10. Repetición de A7 (Worker de reserva) — con la build proxy abierta y con sesión
+
+Desde la ventana de infra-proyectos, con el runbook del Worker:
+1. Activar el Worker.
+2. En el móvil, sin cerrar sesión: refrescar la home, enviar un mensaje, recibir uno en tiempo
+   real y ver una foto. Todo debe seguir funcionando sin volver a entrar.
+3. Comprobar en Auth que la IP registrada es la real.
+4. Volver a Caddy y repetir el punto 2.
+
+## 11. Al terminar
+
+- Me pasas la tabla del §7 y el resultado de las casillas; lo anoto en el plan y en la spec 05.
+- Borra `config/local_direct.json` si no lo vas a reutilizar (está ignorado por git).
+- Después: `build_and_verify.sh all` y C2 (tiendas), con tu OK.
