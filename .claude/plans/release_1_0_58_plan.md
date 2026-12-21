@@ -328,6 +328,13 @@ Añadido durante C1 (decisión 2026-12-21):
       en los 6 idiomas (`guest_traveller_error_missing_documents`) y test.
 - [ ] 1.0.59: aviso previo en "Revisión y firma" si falta la foto del documento de algún huésped,
       antes de pulsar Enviar (igual que con las firmas).
+- [x] D3 Fotos por nombre: la unidad se llama "Apartamento BF Jacuzzi Jerez" y la app buscaba
+      "BF Jacuzzi Jerez" (sin foto en "Nuestros alojamientos"; también faltaba el Estudio). Nombre
+      actual añadido en `UnitImageHelper` y en la tarjeta de alojamientos, con test de los 5
+      nombres reales. No era R2: ninguna pantalla del huésped lee `storage.objects` de unit-photos.
+- [ ] 1.0.59: usar la portada de `unit_photos` (`is_cover`) en la home, "Mi alojamiento" y la
+      tarjeta de alojamientos, con la imagen de la app solo como respaldo (`coverPhoto` ya llega a
+      la tarjeta y no se usa).
 
 ---
 

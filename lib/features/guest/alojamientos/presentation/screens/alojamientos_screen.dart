@@ -253,6 +253,20 @@ class _LoadedView extends StatelessWidget {
   }
 }
 
+/// Imagen local de la tarjeta de cada alojamiento, por nombre de la unidad.
+/// TODO(1.0.59): usar la portada de `unit_photos` y dejar esto solo como respaldo.
+@visibleForTesting
+const Map<String, String> alojamientosUnitImageMap = {
+  'Apartamento Bandera': 'assets/alojamientos/ApartamentoBanferra.jpeg',
+  'Apartamento BF Jerez': 'assets/alojamientos/ApartamentoBFJerez.jpeg',
+  'Ático Jerez': 'assets/alojamientos/ApartamentoAticoJerez.jpeg',
+  'BF Jacuzzi Jerez': 'assets/alojamientos/ApartamentoBFJacuzzi.jpeg',
+  // Nombre actual en la base de datos
+  'Apartamento BF Jacuzzi Jerez': 'assets/alojamientos/ApartamentoBFJacuzzi.jpeg',
+  'Jacuzzi Jerez': 'assets/alojamientos/EstudioBFJacuzzi.jpeg',
+  'Estudio Bf Jacuzzi Jerez': 'assets/alojamientos/EstudioBFJacuzzi.jpeg',
+};
+
 /// Card de unidad con imagen de fondo y texto debajo
 class _UnitCard extends StatelessWidget {
   const _UnitCard({
@@ -277,17 +291,8 @@ class _UnitCard extends StatelessWidget {
 
   List<Color> get _colors => _gradientColors[index % _gradientColors.length];
 
-  /// Mapeo de nombres de unidades a imágenes locales
-  static const Map<String, String> _unitImageMap = {
-    'Apartamento Bandera': 'assets/alojamientos/ApartamentoBanferra.jpeg',
-    'Apartamento BF Jerez': 'assets/alojamientos/ApartamentoBFJerez.jpeg',
-    'Ático Jerez': 'assets/alojamientos/ApartamentoAticoJerez.jpeg',
-    'BF Jacuzzi Jerez': 'assets/alojamientos/ApartamentoBFJacuzzi.jpeg',
-    'Jacuzzi Jerez': 'assets/alojamientos/EstudioBFJacuzzi.jpeg',
-  };
-
   /// Obtiene la ruta de la imagen local para una unidad
-  String? get _localImagePath => _unitImageMap[unit.name];
+  String? get _localImagePath => alojamientosUnitImageMap[unit.name];
 
   @override
   Widget build(BuildContext context) {
