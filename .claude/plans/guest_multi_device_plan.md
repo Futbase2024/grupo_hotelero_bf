@@ -1,6 +1,6 @@
 # Plan: varios dispositivos por reserva (huésped sin contraseña común)
 
-> Fecha: 2026-12-20 · Estado: DISEÑO (no implementado) · Relacionado: R10, migración 20261220130000 (aparcada), 20261220140000
+> Fecha: 2026-12-20 · Estado: DISEÑO (no implementado) · Versión: **1.0.59** (antes "1.0.57"; la 1.0.58 solo lleva lo de infraestructura, ver `release_1_0_58_plan.md`). El cajetín de `regenerate_booking_code` se corrige antes, aparte, con la migración `20261221120000` · Relacionado: R10, migración 20261220130000 (aparcada), 20261220140000
 
 ## Problema
 
@@ -159,7 +159,7 @@ No cabe con seguridad en la versión del hotfix (1.0.55 b56). Propuesta:
    silenciosa (si la reserva es de otra sesión, la app pide el código otra
    vez y avisa de que el otro móvil perderá el acceso). Con el registro de
    20261220140000 la admin ve los traslados. Afecta al 3–6 % de las reservas.
-   Alternativa: retrasar R10 hasta la 1.0.57.
-3. **1.0.57**: varios dispositivos (este plan). Primero la migración BD (es
+   Alternativa: retrasar R10 hasta la versión de varios dispositivos (1.0.59).
+3. **1.0.59** (antes llamada 1.0.57): varios dispositivos (este plan). Primero la migración BD (es
    compatible con la 1.0.53/1.0.56), después la app, y por último retirar
    `claim_booking_by_code` con `app_config.app_version.min`.
