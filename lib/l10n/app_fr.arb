@@ -1453,6 +1453,7 @@
   "guest_traveller_error_incomplete": "Il manque des données ou des signatures dans l’enregistrement.",
   "guest_traveller_error_not_allowed": "Le formulaire d’enregistrement n’est pas activé pour cette réservation. Contactez l’hébergement.",
   "guest_traveller_error_invalid_data": "Certaines données ont un format non valide. Vérifiez-les.",
+  "guest_traveller_error_missing_documents": "La photo du document d’un voyageur est manquante. Ajoutez-la et envoyez de nouveau le check-in.",
   "guest_traveller_load_error": "Impossible de charger les données de l’enregistrement.",
   "guest_traveller_retry": "Réessayer",
   "admin_booking_validate_button": "Valider",

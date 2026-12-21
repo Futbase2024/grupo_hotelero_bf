@@ -319,6 +319,16 @@ Pendientes detectados (no bloquean la 1.0.58):
 - [ ] P2 Aviso de `pod install` sobre la configuración base del target `Runner` (perfil
       `profile`), anterior a la 1.0.58.
 
+Añadido durante C1 (decisión 2026-12-21):
+- [x] D1 Sesión: clave de almacenamiento fija (`SupabaseConfig.authStorageKey`, la de las
+      versiones <= 1.0.56) para no cerrar la sesión de nadie al pasar al proxy. Probado encima de
+      la 1.0.56 en Android e iPhone (mismo usuario y sesión). Falta la web en el mismo origen y C2.
+- [x] D2 Registro de viajeros: el error `missing_guest_documents` (falta la foto del documento,
+      guarda de `submit_guest_checkin`) mostraba "Revisa tu conexión". Ahora tiene mensaje propio
+      en los 6 idiomas (`guest_traveller_error_missing_documents`) y test.
+- [ ] 1.0.59: aviso previo en "Revisión y firma" si falta la foto del documento de algún huésped,
+      antes de pulsar Enviar (igual que con las firmas).
+
 ---
 
 ## 6. Decisiones (2026-12-21)

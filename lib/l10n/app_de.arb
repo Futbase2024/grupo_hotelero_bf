@@ -1453,6 +1453,7 @@
   "guest_traveller_error_incomplete": "In der Registrierung fehlen Daten oder Unterschriften.",
   "guest_traveller_error_not_allowed": "Für diese Buchung ist das Registrierungsformular nicht aktiviert. Bitte wenden Sie sich an die Unterkunft.",
   "guest_traveller_error_invalid_data": "Einige Daten haben ein ungültiges Format. Bitte prüfen Sie sie.",
+  "guest_traveller_error_missing_documents": "Das Dokumentfoto eines Gastes fehlt. Fügen Sie es hinzu und senden Sie den Check-in erneut.",
   "guest_traveller_load_error": "Die Registrierungsdaten konnten nicht geladen werden.",
   "guest_traveller_retry": "Erneut versuchen",
   "admin_booking_validate_button": "Validieren",

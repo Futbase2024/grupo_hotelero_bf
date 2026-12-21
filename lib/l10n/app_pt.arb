@@ -527,6 +527,7 @@
   "guest_traveller_error_incomplete": "Faltam dados ou assinaturas no registo.",
   "guest_traveller_error_not_allowed": "Esta reserva não tem o formulário de registo ativo. Contacte o alojamento.",
   "guest_traveller_error_invalid_data": "Alguns dados têm um formato inválido. Verifique-os.",
+  "guest_traveller_error_missing_documents": "Falta a foto do documento de um hóspede. Adicione-a e envie novamente o check-in.",
   "guest_traveller_load_error": "Não foi possível carregar os dados do registo.",
   "guest_traveller_retry": "Tentar novamente",
   "admin_booking_validate_button": "Validar",

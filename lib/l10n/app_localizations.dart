@@ -2760,6 +2760,12 @@ abstract class S {
   /// **'Hay datos con un formato no válido. Revísalos.'**
   String get guest_traveller_error_invalid_data;
 
+  /// No description provided for @guest_traveller_error_missing_documents.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta la foto del documento de algún huésped. Añádela y vuelve a enviar el check-in.'**
+  String get guest_traveller_error_missing_documents;
+
   /// No description provided for @guest_traveller_load_error.
   ///
   /// In es, this message translates to:

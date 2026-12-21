@@ -1514,6 +1514,10 @@ class SEn extends S {
       'Some details have an invalid format. Please check them.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'A guest\'s document photo is missing. Add it and submit the check-in again.';
+
+  @override
   String get guest_traveller_load_error =>
       'Could not load the registration details.';
 
