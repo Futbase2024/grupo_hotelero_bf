@@ -166,7 +166,7 @@ Arreglo hecho en `1d09447` (clave fija `SupabaseConfig.authStorageKey` + 4 tests
 |---|---|
 | Android: 1.0.56 profile → código → 1.0.58 profile encima (2026-12-21) | ✅ sigue dentro sin código; mismo usuario anónimo, misma sesión, 0 anónimos nuevos, fila `android 1.0.58+58` del mismo usuario |
 | iPhone: igual (2026-12-21) | ✅ sigue dentro sin código; mismo usuario anónimo, misma sesión, 0 anónimos nuevos, fila `ios 1.0.58+58` del mismo usuario |
-| Web: mismo origen `localhost:8080`, 1.0.56 → 1.0.58 | pendiente |
+| Web: mismo origen `localhost:8080`, 1.0.56 → 1.0.58 (2026-12-21) | ✅ sin pedir código; una sola clave `sb-qwepisgdqlmqfxwqkztz-auth-token`; mismo usuario y sesión; fila `web 1.0.58+58`; todo a `api-bfstay`, sin `x-app-version`; chat y galería OK |
 | Play prueba interna / TestFlight encima de la tienda (C2) | pendiente |
 
 ## 8. Comprobaciones de servidor (cuando termines, me avisas)
@@ -186,6 +186,12 @@ Arreglo hecho en `1d09447` (clave fija `SupabaseConfig.authStorageKey` + 4 tests
    traducir. En la pestaña *Red* del navegador, las peticiones van a `api-bfstay.axnoria.com` y
    ninguna lleva `x-app-version` (es lo esperado en web).
 
+**Resultado (2026-12-21):** §9 se da por cubierto con la prueba en `localhost:8080` (misma build de
+`build_web.sh` con `config/prod.json`): todo a `api-bfstay`, sin errores ni `x-app-version`, chat y
+galería OK, y la sesión se conserva al actualizar en el mismo origen. No se hizo la preview de
+Cloudflare Pages: lo que solo ella cubre (alojamiento y caché de Pages) no cambia con el proxy y se
+comprueba al publicar en C2.
+
 ## 10. Repetición de A7 (Worker de reserva) — con la build proxy abierta y con sesión
 
 Desde la ventana de infra-proyectos, con el runbook del Worker:
@@ -194,6 +200,24 @@ Desde la ventana de infra-proyectos, con el runbook del Worker:
    real y ver una foto. Todo debe seguir funcionando sin volver a entrar.
 3. Comprobar en Auth que la IP registrada es la real.
 4. Volver a Caddy y repetir el punto 2.
+
+**Resultado del ensayo (2026-12-21):** Worker activo de 18:14 a 18:18 (hora local). W1–W6 OK con
+la tablet: misma sesión y usuario, 0 anónimos, mensajes en los dos sentidos por el Worker (17:15:40 y
+17:15:47 UTC). Con Caddy de vuelta, W1, W3 y W5 OK (mensajes 17:25:34 y 17:25:47). No se ejercitó la
+renovación del token ni el registro de IP a través del Worker (el token seguía vigente): cubierto en A7.
+
+**Cierre (2026-12-21):** K1 TODO OK (se deshizo solo; el titular sigue puesto, prueba de que no se
+aplicó). Checkout en la web 1.0.58: reserva `checked_out / closed / validated`, check-in con
+`checkout_status = completed`, 0 avisos al staff, 0 al huésped y 0 push, 0 anónimos nuevos.
+
+**Borrado y limpieza (2026-12-21):** script 3 aplicado. Comprobado en lectura: 0 reservas con la
+marca, la reserva no existe, 0 filas con su `booking_id` en ninguna tabla de `public`/`private`, el
+huésped de la prueba borrado y 0 conversaciones huérfanas. La unidad Apartamento BF Jerez sigue con su
+cajetín. Se conservan las 6 entradas de `audit_log` de la reserva (historial). Quedan 2 fotos del DNI
+en el bucket `guest-documents` sin fila: las borra el cron `cleanup-guest-documents` (huérfanos de más
+de 24 h), hacia el 2026-12-22 a las 17:00 UTC. Borrados `config/local_direct.json`, el worktree
+`../bf_stay_v1056` y `/tmp/bf_stay_c1`. Los usuarios anónimos de la prueba quedan sin reserva (no se
+borran). C1 cerrado; queda `build_and_verify.sh all` y C2.
 
 ## 11. Al terminar
 
