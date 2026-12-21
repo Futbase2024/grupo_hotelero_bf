@@ -5,6 +5,7 @@
 # Uso: ./build_and_verify.sh [--no-build] android|ios|web|all
 #
 #   --no-build  no compila: solo comprueba los artefactos que ya hay en build/
+#               (o en $BFSTAY_BUILD_ROOT, para los tests: scripts/tests/)
 #
 # Comprueba en cada binario (libapp.so, App.framework/App, main.dart.js):
 #   - la marca BFSTAY_BUILD con env=prod, la URL de config/prod.json y debug=false;
@@ -22,7 +23,8 @@ cd "$(dirname "$0")"
 CONFIG_FILE="config/prod.json"
 EXPECTED_URL="https://api-bfstay.axnoria.com"
 CLOUD_HOST="qwepisgdqlmqfxwqkztz.supabase.co"
-VERIFY_DIR="build/verify"
+BUILD_ROOT="${BFSTAY_BUILD_ROOT:-build}"
+VERIFY_DIR="$BUILD_ROOT/verify"
 
 # ── Argumentos ──────────────────────────────────────────────────────────────
 BUILD=true
@@ -36,6 +38,10 @@ for arg in "$@"; do
 done
 if [ -z "$TARGET" ]; then
   echo "Uso: $0 [--no-build] android|ios|web|all"
+  exit 2
+fi
+if $BUILD && [ "$BUILD_ROOT" != "build" ]; then
+  echo "❌ BFSTAY_BUILD_ROOT solo se puede usar con --no-build"
   exit 2
 fi
 if [ "$TARGET" = "all" ]; then
@@ -139,7 +145,7 @@ build_web() {
 
 # ── Comprobaciones por plataforma ───────────────────────────────────────────
 verify_android() {
-  local aab="build/app/outputs/bundle/release/app-release.aab"
+  local aab="$BUILD_ROOT/app/outputs/bundle/release/app-release.aab"
   local dir="$VERIFY_DIR/android"
   echo "🔍 Android ($aab)"
   if [ ! -f "$aab" ]; then
@@ -176,15 +182,22 @@ verify_android() {
     fail "no se encuentra llvm-objdump (NDK) para comprobar los 16 KB"
     return
   fi
-  local sofile align bad=0 count=0
+  local sofile align aligns bad=0 count=0
   while IFS= read -r sofile; do
     count=$((count + 1))
+    # Si objdump no puede leerlo no hay segmentos LOAD: eso también es un fallo.
+    aligns=$("$objdump" -p "$sofile" 2>/dev/null | awk '/LOAD/ {print $NF}' || true)
+    if [ -z "$aligns" ]; then
+      echo "      $(basename "$sofile"): sin segmentos LOAD legibles"
+      bad=1
+      continue
+    fi
     while IFS= read -r align; do
       if ! [[ "$align" =~ ^2\*\*(1[4-9]|[2-9][0-9])$ ]]; then
         echo "      $(basename "$sofile"): alineación $align"
         bad=1
       fi
-    done < <("$objdump" -p "$sofile" | awk '/LOAD/ {print $NF}')
+    done <<<"$aligns"
   done < <(find "$dir/base/lib" -name '*.so')
   if [ "$count" -eq 0 ]; then
     fail "no hay librerías nativas que comprobar"
@@ -197,11 +210,11 @@ verify_android() {
 
 verify_ios() {
   local ipa
-  ipa=$(ls build/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
+  ipa=$(ls "$BUILD_ROOT"/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
   local dir="$VERIFY_DIR/ios"
   echo "🔍 iOS (${ipa:-sin IPA})"
   if [ -z "$ipa" ]; then
-    fail "no hay IPA en build/ios/ipa/"
+    fail "no hay IPA en $BUILD_ROOT/ios/ipa/"
     return
   fi
   rm -rf "$dir" && mkdir -p "$dir"
@@ -223,7 +236,7 @@ verify_ios() {
 }
 
 verify_web() {
-  local dir="build/web"
+  local dir="$BUILD_ROOT/web"
   echo "🔍 Web ($dir)"
   if [ ! -f "$dir/main.dart.js" ]; then
     fail "no existe $dir/main.dart.js"
@@ -241,10 +254,10 @@ verify_web() {
   if [ -n "$cloud_files" ]; then
     fail "contiene la URL directa de Supabase Cloud en: $(echo "$cloud_files" | tr '\n' ' ')"
   else
-    pass "sin URL directa de Supabase Cloud en build/web"
+    pass "sin URL directa de Supabase Cloud en $dir"
   fi
   if [ -n "$(find "$dir" -name '.env')" ]; then
-    fail "build/web lleva un .env"
+    fail "$dir lleva un .env"
   else
     pass "sin .env empaquetado"
   fi
