@@ -32,6 +32,19 @@ reales) pero deja salir las líneas `⏱ [perf]`:
    la tienda.
 4. Red: **la misma** para las dos builds en cada móvil (wifi de casa y, si puedes, repetir en 4G).
 
+### Estado inicial de la reserva de prueba (comprobado en lectura, 2026-12-21)
+
+Creada a las 14:11:01 UTC con `1_crear_reserva_prueba.sql` (el primer intento falló por un
+`ALTER TABLE` ajeno en la misma ejecución y no dejó nada):
+- 1 reserva con la marca `PRUEBA C1 1.0.58 (se borra al terminar)`; ninguna otra en esa unidad y
+  fecha; 0 check-ins huérfanos.
+- Apartamento BF Jerez, 2026-12-21 → 2026-12-23, huésped "PRUEBA C1 (ignorar)" con el email del
+  usuario.
+- `confirmed` / `created` / checkout `not_started` / fianza `none`; registro de viajeros activado.
+- Sin titular; código sin usar ni enviar. Check-in `draft`.
+- Cajetín: existe y es **de prueba** (distinto del de la unidad).
+- 0 conversaciones, 0 avisos al staff, 0 push en cola y 0 emails desde la creación.
+
 ## 2. Build proxy — instalar y entrar
 
 ```bash
