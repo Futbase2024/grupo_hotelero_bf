@@ -23,7 +23,10 @@ reales) pero deja salir las líneas `⏱ [perf]`:
    - un **Android** por cable con depuración USB;
    - el **iPhone** por cable, desbloqueado y con Modo desarrollador.
    - `fvm flutter devices` → apunta los ids.
-2. **Una reserva de prueba** (no de un huésped real) con su código, en curso o futura, con chat.
+2. **Reserva de prueba**: SQL `1_crear_reserva_prueba.sql` (te lo doy aparte; se pega en el SQL
+   Editor). Apartamento BF Jerez, del 21 al 23 de diciembre (sin otras reservas), con tu email,
+   registro de viajeros activado y un **cajetín de prueba** solo en esa reserva (la unidad
+   conserva su código real). Devuelve el código de reserva para entrar.
 3. La build profile sustituye a la app de tienda en los dos móviles (en Android, con otra firma,
    `flutter run` la desinstala antes). Se pierde la sesión de esa app; al acabar, reinstala la de
    la tienda.
@@ -77,6 +80,9 @@ Staff (login con email):
 - [ ] Fianza: `send-deposit-email` (a un email tuyo).
 - [ ] Facturas: abrir/generar una.
 - [ ] Cambiar el cajetín de la reserva de prueba (vía del admin, debe seguir igual).
+      ⚠️ **SOLO en el detalle de la reserva de prueba** (botón de editar el cajetín de la reserva).
+      **NUNCA en la hoja de la unidad** (Apartamento BF Jerez): cambiar el código de la caja de la
+      unidad cambia la caja real y lo copia a todas las reservas activas de esa unidad.
 
 Push en builds profile de iOS: van por el entorno *sandbox* de APNs. Si no llegan en iOS y sí en
 Android, no es del proxy: se repite con la build de TestFlight antes de publicar.
@@ -131,6 +137,14 @@ Desde la ventana de infra-proyectos, con el runbook del Worker:
 
 ## 11. Al terminar
 
-- Me pasas la tabla del §7 y el resultado de las casillas; lo anoto en el plan y en la spec 05.
-- Borra `config/local_direct.json` si no lo vas a reutilizar (está ignorado por git).
+1. **K1** (opcional, recomendado): `2_k1_regenerar_conserva_cajetin.sql`. Regenera el código de la
+   reserva de prueba con `regenerate_booking_code` y comprueba que el cajetín no cambia; el bloque
+   se deshace solo (error intencionado `PRUEBA K1 … TODO OK`). No afecta a nada.
+2. **Borrado**: `3_borrar_reserva_prueba.sql`. Borra la reserva de prueba y todo lo suyo (check-in,
+   chat, extras, registro de viajeros, huéspedes de la prueba); no toca la unidad ni otras
+   reservas. Solo actúa si encuentra exactamente esa reserva. La comprobación final debe dar 0 y 0.
+   Las fotos de documentos de la prueba las borra el cron de limpieza en menos de 24 h.
+3. Me pasas la tabla del §7 y el resultado de las casillas; lo anoto en el plan y en la spec 05.
+4. Borra `config/local_direct.json` si no lo vas a reutilizar (está ignorado por git).
+5. Reinstala la app de la tienda en los dos móviles.
 - Después: `build_and_verify.sh all` y C2 (tiendas), con tu OK.
