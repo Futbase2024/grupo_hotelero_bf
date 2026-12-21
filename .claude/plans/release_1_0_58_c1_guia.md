@@ -114,13 +114,22 @@ Repite los 5 arranques y los 10 mensajes. (El recorrido funcional no hace falta 
 
 | Móvil / red | Medida | Directo | Proxy | Diferencia | Límite |
 |---|---|---|---|---|---|
-| Android / wifi | arranque_hasta_home_con_reserva | | | | < 10 % |
-| Android / wifi | carga_reserva | | | | < 50 ms |
-| Android / wifi | enviar_mensaje | | | | < 50 ms |
+| Android / wifi | arranque_hasta_home_con_reserva | | 1658 ms | | < 10 % |
+| Android / wifi | carga_reserva | | 371 ms | | < 50 ms |
+| Android / wifi | enviar_mensaje | | 160 ms (10 envíos) | | < 50 ms |
 | iPhone / wifi | arranque_hasta_home_con_reserva | | | | < 10 % |
 | iPhone / wifi | carga_reserva | | | | < 50 ms |
 | iPhone / wifi | enviar_mensaje | | | | < 50 ms |
 | (4G, opcional) | … | | | | |
+
+### Hallazgo durante C1 (2026-12-21): la sesión guardada depende del host
+
+`supabase_flutter` guarda la sesión en `sb-<primer trozo del host>-auth-token`. Con la URL nueva
+la clave pasa de `sb-qwepisgdqlmqfxwqkztz-auth-token` a `sb-api-bfstay-auth-token`: al actualizar
+a la 1.0.58 todos (móvil y web) perderían la sesión. Solución propuesta: fijar la clave antigua
+en `SupabaseConfig` (`localStorage: SharedPreferencesLocalStorage(persistSessionKey: …)`).
+Prueba: 1.0.56 local → entrar → 1.0.58 encima sin desinstalar (A, ahora); prueba interna de Play
+y TestFlight encima de la versión de tienda (B, en C2); web en el mismo origen local.
 
 ## 8. Comprobaciones de servidor (cuando termines, me avisas)
 
