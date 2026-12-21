@@ -8,6 +8,7 @@ import '../entities/conversation_entity.dart';
 import '../entities/message_change.dart';
 import '../entities/message_entity.dart';
 import '../repositories/chat_repository.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 // ============== EVENTS ==============
 
@@ -303,6 +304,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           event.conversationId!,
         );
         if (existingConversation == null) {
+          // Sin fila puede ser que RLS la oculte (reserva en otro dispositivo):
+          // se revalida la sesión; si sigue siendo válida, se ve este mensaje.
+          BookingAccessGuard.instance.report(kBookingOnOtherDeviceError);
           emit(const ChatError(message: 'Conversación no encontrada'));
           return;
         }
@@ -656,6 +660,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   /// Obtiene un mensaje de error amigable
   String _getErrorMessage(dynamic error) {
+    // Reserva abierta en otro dispositivo: RLS oculta el chat (PGRST116/42501).
+    // Se revalida la sesión y la vista no muestra ningún mensaje de error.
+    if (BookingAccessGuard.instance.report(error)) {
+      return kBookingOnOtherDeviceError;
+    }
+
     final errorString = error.toString().toLowerCase();
 
     if (errorString.contains('network') ||

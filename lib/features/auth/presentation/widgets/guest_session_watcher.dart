@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 import 'package:bf_stay/core/services/notification_refresh_bus.dart';
 import 'package:bf_stay/features/auth/domain/bloc/auth_bloc.dart';
 
@@ -17,6 +18,8 @@ import 'package:bf_stay/features/auth/domain/bloc/auth_bloc.dart';
 ///  1. Al volver la app a primer plano.
 ///  2. Al llegar un push de cierre o check-out de la reserva.
 ///  3. Periódicamente, por si no llega ningún push.
+///  4. Cuando una pantalla recibe un error de "reserva no accesible"
+///     ([BookingAccessGuard]): el código se ha canjeado en otro dispositivo.
 ///
 /// Solo actúa con huéspedes autenticados: el staff no tiene estancia que caduque.
 class GuestSessionWatcher extends StatefulWidget {
@@ -41,6 +44,7 @@ class _GuestSessionWatcherState extends State<GuestSessionWatcher>
     with WidgetsBindingObserver {
   Timer? _periodicTimer;
   StreamSubscription<String>? _pushSubscription;
+  StreamSubscription<void>? _accessLostSubscription;
 
   @override
   void initState() {
@@ -51,6 +55,8 @@ class _GuestSessionWatcherState extends State<GuestSessionWatcher>
         _revalidateGuestSession();
       }
     });
+    _accessLostSubscription = BookingAccessGuard.instance.stream
+        .listen((_) => _revalidateGuestSession());
     _startPeriodicCheck();
   }
 
@@ -58,6 +64,7 @@ class _GuestSessionWatcherState extends State<GuestSessionWatcher>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pushSubscription?.cancel();
+    _accessLostSubscription?.cancel();
     _periodicTimer?.cancel();
     super.dispose();
   }

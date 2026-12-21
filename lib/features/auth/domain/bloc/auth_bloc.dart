@@ -69,6 +69,12 @@ class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 }
 
+/// La pantalla de acceso ya ha mostrado el aviso de "reserva abierta en otro
+/// dispositivo" (ver [AuthUnauthenticated.accessLostOnOtherDevice]).
+class AuthAccessLostNoticeShown extends AuthEvent {
+  const AuthAccessLostNoticeShown();
+}
+
 /// Evento para enviar email de recuperación de contraseña
 class AuthPasswordResetRequested extends AuthEvent {
   const AuthPasswordResetRequested({required this.email});
@@ -111,7 +117,15 @@ class AuthAuthenticated extends AuthState {
 
 /// Estado no autenticado
 class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
+  const AuthUnauthenticated({this.accessLostOnOtherDevice = false});
+
+  /// La sesión de huésped se ha cerrado porque la reserva se abrió con el
+  /// mismo código en otro dispositivo. La pantalla de acceso lo avisa: si se
+  /// vuelve a introducir el código aquí, el otro dispositivo pierde el acceso.
+  final bool accessLostOnOtherDevice;
+
+  @override
+  List<Object?> get props => [accessLostOnOtherDevice];
 }
 
 /// Estado de error
@@ -138,6 +152,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoginWithBookingAndEmailRequested>(_onLoginWithBookingAndEmailRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
     on<AuthPasswordResetRequested>(_onPasswordResetRequested);
+    on<AuthAccessLostNoticeShown>(_onAccessLostNoticeShown);
 
     // Escuchar cambios de autenticación. Durante un login se ignoran: el propio
     // login cambia de usuario de Supabase (anónimo → email) y su resultado es
@@ -166,6 +181,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return super.close();
   }
 
+  /// Quita el aviso de "reserva abierta en otro dispositivo" una vez mostrado.
+  void _onAccessLostNoticeShown(
+    AuthAccessLostNoticeShown event,
+    Emitter<AuthState> emit,
+  ) {
+    final current = state;
+    if (current is AuthUnauthenticated && current.accessLostOnOtherDevice) {
+      emit(const AuthUnauthenticated());
+    }
+  }
+
   /// Verifica el estado de autenticación actual
   Future<void> _onAuthCheckRequested(
     AuthCheckRequested event,
@@ -192,7 +218,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (user != null) {
         emit(AuthAuthenticated(user: user));
       } else {
-        emit(const AuthUnauthenticated());
+        final accessLost = await _authRepository.consumeGuestAccessLostNotice();
+        emit(AuthUnauthenticated(accessLostOnOtherDevice: accessLost));
       }
     } catch (e) {
       // Un fallo puntual (p. ej. de red) al refrescar no debe echar al usuario

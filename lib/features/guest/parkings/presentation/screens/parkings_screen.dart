@@ -10,6 +10,8 @@ import '../../domain/bloc/parkings_bloc.dart';
 import '../../domain/entities/unit_parking_entity.dart';
 import '../../domain/repositories/parkings_repository.dart';
 import '../widgets/parking_card.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla principal de Parkings
 class ParkingsScreen extends StatelessWidget {
@@ -56,6 +58,8 @@ class _ParkingsBody extends StatelessWidget {
     return BlocConsumer<ParkingsBloc, ParkingsState>(
       listener: (context, state) {
         if (state is ParkingsError) {
+          // Reserva abierta en otro dispositivo: se revalida la sesión, sin aviso técnico.
+          if (BookingAccessGuard.instance.report(state.message)) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -80,9 +84,12 @@ class _ParkingsBody extends StatelessWidget {
               )
             else if (state is ParkingsError)
               SliverFillRemaining(
-                child: _ErrorView(
-                  message: state.message,
-                  onRetry: () => _onRetry(context),
+                child: BookingAccessLostGate(
+                  error: state.message,
+                  child: _ErrorView(
+                    message: state.message,
+                    onRetry: () => _onRetry(context),
+                  ),
                 ),
               )
             else if (state is UnitParkingsLoaded)

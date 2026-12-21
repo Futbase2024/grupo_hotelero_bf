@@ -9,6 +9,8 @@ import '../../domain/bloc/house_rules_bloc.dart';
 import '../../domain/entities/house_rule_entity.dart';
 import '../../domain/repositories/house_rules_repository.dart';
 import '../widgets/house_rule_card.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla de normas de la casa para huéspedes
 class HouseRulesScreen extends StatelessWidget {
@@ -76,6 +78,8 @@ class _HouseRulesBody extends StatelessWidget {
     return BlocConsumer<HouseRulesBloc, HouseRulesState>(
       listener: (context, state) {
         if (state is HouseRulesError) {
+          // Reserva abierta en otro dispositivo: se revalida la sesión, sin aviso técnico.
+          if (BookingAccessGuard.instance.report(state.message)) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -91,9 +95,12 @@ class _HouseRulesBody extends StatelessWidget {
         }
 
         if (state is HouseRulesError) {
-          return _ErrorView(
-            message: state.message,
-            onRetry: () => _onRetry(context),
+          return BookingAccessLostGate(
+            error: state.message,
+            child: _ErrorView(
+              message: state.message,
+              onRetry: () => _onRetry(context),
+            ),
           );
         }
 

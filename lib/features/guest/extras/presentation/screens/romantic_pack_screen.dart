@@ -13,6 +13,7 @@ import 'package:bf_stay/features/guest/extras/domain/entities/extra_request_enti
 import 'package:bf_stay/features/guest/extras/domain/extras_policy.dart';
 import 'package:bf_stay/features/guest/extras/domain/repositories/extra_request_repository.dart';
 import 'package:bf_stay/l10n/app_localizations.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Disponibilidad del Pack Romántico para la reserva del huésped.
 enum _PackAvailability {
@@ -623,6 +624,8 @@ class _RomanticPackScreenState extends State<RomanticPackScreen> {
       return;
     } catch (e) {
       if (mounted) setState(() => _submitting = false);
+      // Reserva abierta en otro dispositivo: sin aviso técnico, revalida la sesión.
+      if (BookingAccessGuard.instance.report(e)) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(s.guest_romantic_request_error),

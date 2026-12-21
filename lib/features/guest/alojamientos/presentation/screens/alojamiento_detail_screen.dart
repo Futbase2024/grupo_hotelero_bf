@@ -7,6 +7,7 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../domain/bloc/alojamientos_bloc.dart';
 import '../../domain/entities/property_entity.dart';
 import '../widgets/unit_card.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla de detalle de un alojamiento
 class AlojamientoDetailScreen extends StatelessWidget {
@@ -44,13 +45,16 @@ class AlojamientoDetailScreen extends StatelessWidget {
             }
 
             if (state is AlojamientosError) {
-              return _ErrorView(
-                message: state.message,
-                onRetry: () {
-                  context.read<AlojamientosBloc>().add(
-                        AlojamientoDetailRequested(propertyId: propertyId),
-                      );
-                },
+              return BookingAccessLostGate(
+                error: state.message,
+                child: _ErrorView(
+                  message: state.message,
+                  onRetry: () {
+                    context.read<AlojamientosBloc>().add(
+                          AlojamientoDetailRequested(propertyId: propertyId),
+                        );
+                  },
+                ),
               );
             }
 

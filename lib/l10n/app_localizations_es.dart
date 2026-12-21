@@ -519,6 +519,17 @@ class SEs extends S {
       'Tu estancia ya ha finalizado. ¡Gracias por alojarte con nosotros!';
 
   @override
+  String get guest_access_other_device_title =>
+      'Reserva abierta en otro dispositivo';
+
+  @override
+  String get guest_access_other_device_message =>
+      'Esta reserva se ha abierto con el mismo código en otro móvil y ya no está disponible en este. Para seguir aquí, vuelve a introducir el código de reserva. Si lo haces, el otro dispositivo perderá el acceso.';
+
+  @override
+  String get guest_access_other_device_action => 'Entendido';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'Esta reserva está cancelada. Si crees que es un error, contacta con recepción.';
 

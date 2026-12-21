@@ -8,6 +8,7 @@ import '../../../../../../core/theme/app_theme.dart';
 import '../../../../../../core/di/injection.dart';
 import '../../../../../../core/utils/image_decode_size.dart';
 import '../../domain/repositories/properties_repository.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla que muestra la galería de zonas comunes del hotel
 class HotelCommonAreasScreen extends StatefulWidget {
@@ -125,9 +126,12 @@ class _HotelCommonAreasScreenState extends State<HotelCommonAreasScreen> {
     }
 
     if (_error != null) {
-      return _ErrorView(
-        message: _error!,
-        onRetry: _loadPhotos,
+      return BookingAccessLostGate(
+        error: _error!,
+        child: _ErrorView(
+          message: _error!,
+          onRetry: _loadPhotos,
+        ),
       );
     }
 

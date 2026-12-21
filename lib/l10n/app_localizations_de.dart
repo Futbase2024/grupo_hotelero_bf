@@ -522,6 +522,17 @@ class SDe extends S {
       'Ihr Aufenthalt ist bereits beendet. Vielen Dank, dass Sie bei uns gewohnt haben!';
 
   @override
+  String get guest_access_other_device_title =>
+      'Buchung auf einem anderen Gerät geöffnet';
+
+  @override
+  String get guest_access_other_device_message =>
+      'Diese Buchung wurde mit demselben Code auf einem anderen Handy geöffnet und ist auf diesem nicht mehr verfügbar. Um sie hier weiter zu nutzen, geben Sie den Buchungscode erneut ein. Dann verliert das andere Gerät den Zugriff.';
+
+  @override
+  String get guest_access_other_device_action => 'Verstanden';
+
+  @override
   String get auth_booking_error_booking_cancelled =>
       'Diese Buchung wurde storniert. Wenn Sie glauben, dass es sich um einen Fehler handelt, wenden Sie sich bitte an die Rezeption.';
 

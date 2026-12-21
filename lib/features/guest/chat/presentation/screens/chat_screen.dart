@@ -14,6 +14,7 @@ import '../../domain/repositories/chat_repository.dart';
 import '../widgets/attachment_uploading_bubble.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
 
 /// Pantalla de Chat con el personal
 class ChatScreen extends StatefulWidget {
@@ -200,40 +201,43 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     if (state is ChatError) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 48,
-              color: AppColors.error,
-            ),
-            const SizedBox(height: AppTheme.spacing16),
-            Text(
-              state.message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: AppTheme.spacing16),
-            ElevatedButton(
-              onPressed: () {
-                final authState = context.read<AuthBloc>().state;
-                if (authState is AuthAuthenticated) {
-                  final user = authState.user;
-                  if (user.propertyId != null) {
-                    _chatBloc.add(ChatStarted(
-                      propertyId: user.propertyId!,
-                      bookingId: user.bookingId,
-                      userId: user.id,
-                      userName: user.name ?? user.displayName,
-                    ));
+      return BookingAccessLostGate(
+        error: state.message,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                size: 48,
+                color: AppColors.error,
+              ),
+              const SizedBox(height: AppTheme.spacing16),
+              Text(
+                state.message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: AppTheme.spacing16),
+              ElevatedButton(
+                onPressed: () {
+                  final authState = context.read<AuthBloc>().state;
+                  if (authState is AuthAuthenticated) {
+                    final user = authState.user;
+                    if (user.propertyId != null) {
+                      _chatBloc.add(ChatStarted(
+                        propertyId: user.propertyId!,
+                        bookingId: user.bookingId,
+                        userId: user.id,
+                        userName: user.name ?? user.displayName,
+                      ));
+                    }
                   }
-                }
-              },
-              child: Text(s.common_retry),
-            ),
-          ],
+                },
+                child: Text(s.common_retry),
+              ),
+            ],
+          ),
         ),
       );
     }

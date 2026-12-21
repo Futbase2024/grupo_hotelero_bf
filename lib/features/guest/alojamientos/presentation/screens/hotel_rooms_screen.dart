@@ -8,6 +8,8 @@ import '../../domain/bloc/alojamientos_bloc.dart';
 import '../../domain/entities/property_entity.dart';
 import '../../domain/entities/unit_entity.dart';
 import '../../domain/entities/unit_photo_entity.dart';
+import 'package:bf_stay/shared/widgets/booking_access_lost_gate.dart';
+import 'package:bf_stay/core/services/booking_access_guard.dart';
 
 /// Pantalla que muestra las habitaciones de un hotel
 class HotelRoomsScreen extends StatefulWidget {
@@ -61,6 +63,8 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
         child: BlocConsumer<AlojamientosBloc, AlojamientosState>(
           listener: (context, state) {
             if (state is AlojamientosError) {
+              // Reserva abierta en otro dispositivo: se revalida la sesión, sin aviso técnico.
+              if (BookingAccessGuard.instance.report(state.message)) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.message),
@@ -76,9 +80,12 @@ class _HotelRoomsScreenState extends State<HotelRoomsScreen> {
             }
 
             if (state is AlojamientosError) {
-              return _ErrorView(
-                message: state.message,
-                onRetry: _onRetry,
+              return BookingAccessLostGate(
+                error: state.message,
+                child: _ErrorView(
+                  message: state.message,
+                  onRetry: _onRetry,
+                ),
               );
             }
 

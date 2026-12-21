@@ -36,4 +36,8 @@ abstract class AuthRepository {
 
   /// Verifica si hay un usuario autenticado
   bool get isAuthenticated;
+
+  /// Devuelve si la última sesión de huésped se cerró porque la reserva se
+  /// abrió en otro dispositivo, y borra ese aviso (solo se muestra una vez).
+  Future<bool> consumeGuestAccessLostNotice();
 }

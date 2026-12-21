@@ -1,5 +1,9 @@
 import '../entities/guest_entity.dart';
 
+/// Marca del error cuando la reserva se ha abierto en otro dispositivo (ya no
+/// es de esta sesión). Definida en el guard común a todas las pantallas.
+export '../../../../../core/services/booking_access_guard.dart' show kBookingOnOtherDeviceError;
+
 /// Contrato del repositorio de check-in
 abstract class CheckinRepository {
   /// Obtiene los datos de la reserva para el check-in
