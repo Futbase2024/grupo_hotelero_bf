@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase-ro-bfstay": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=qwepisgdqlmqfxwqkztz&read_only=true"
+    }
+  }
+}

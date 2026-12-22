@@ -4,6 +4,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/utils/perf_timer.dart';
+
 import '../entities/user_entity.dart';
 import '../repositories/auth_repository.dart';
 
@@ -216,6 +218,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _authRepository.getCurrentUser();
 
       if (user != null) {
+        // Medida del arranque (solo fuera de release): fin de la validación
+        // de la sesión del huésped. Las revalidaciones posteriores no cuentan.
+        if (user.isGuest && !isRefresh) {
+          PerfTimer.markOnceSinceStart(PerfTimer.sessionValidatedMark);
+        }
         emit(AuthAuthenticated(user: user));
       } else {
         final accessLost = await _authRepository.consumeGuestAccessLostNotice();

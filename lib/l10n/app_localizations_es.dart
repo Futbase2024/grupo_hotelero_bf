@@ -1528,6 +1528,10 @@ class SEs extends S {
       'Hay datos con un formato no válido. Revísalos.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'Falta la foto del documento de algún huésped. Añádela y vuelve a enviar el check-in.';
+
+  @override
   String get guest_traveller_load_error =>
       'No se pudieron cargar los datos del registro.';
 

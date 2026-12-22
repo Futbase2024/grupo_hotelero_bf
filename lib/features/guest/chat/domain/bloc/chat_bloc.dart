@@ -9,6 +9,7 @@ import '../entities/message_change.dart';
 import '../entities/message_entity.dart';
 import '../repositories/chat_repository.dart';
 import 'package:bf_stay/core/services/booking_access_guard.dart';
+import 'package:bf_stay/core/utils/perf_timer.dart';
 
 // ============== EVENTS ==============
 
@@ -414,10 +415,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       ));
 
       // Enviar mensaje
-      final message = await _chatRepository.sendTextMessage(
-        conversationId: currentState.conversation.id,
-        senderUserId: currentState.currentUserId,
-        content: content,
+      final message = await PerfTimer.measure(
+        'enviar_mensaje',
+        () => _chatRepository.sendTextMessage(
+          conversationId: currentState.conversation.id,
+          senderUserId: currentState.currentUserId,
+          content: content,
+        ),
       );
 
       // Añadir mensaje a la lista

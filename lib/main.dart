@@ -2,19 +2,22 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'l10n/app_localizations.dart';
 
+import 'core/config/app_config.dart';
 import 'core/config/supabase_config.dart';
 import 'core/config/url_strategy.dart'
     if (dart.library.html) 'core/config/url_strategy_web.dart';
 import 'core/di/injection.dart';
 import 'core/router/app_router.dart';
 import 'core/services/app_update_service.dart';
+import 'core/services/app_version_reporter.dart';
+import 'core/utils/perf_timer.dart';
 import 'core/services/fcm_service/fcm_service_factory.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/cubit/theme_cubit.dart';
@@ -32,6 +35,8 @@ void main() async {
   // Ejecutar todo dentro de la misma zona para evitar Zone mismatch
   runZonedGuarded<Future<void>>(
     () async {
+      // C1: reloj del arranque (solo mide fuera de release).
+      PerfTimer.markAppStart();
       WidgetsFlutterBinding.ensureInitialized();
 
       // Edge-to-edge: el contenido se dibuja bajo las barras de sistema.
@@ -100,14 +105,10 @@ class _BFStayAppState extends State<BFStayApp> {
   Future<void> _initializeApp() async {
     final crashlytics = FirebaseCrashlytics.instance;
 
-    // Load environment variables (with fallback for web production)
-    try {
-      await dotenv.load(fileName: '.env');
-    } catch (e) {
-      // En web production, el archivo .env no existe
-      // Las variables se obtienen de compile-time constants en AppConfig
-      debugPrint('dotenv not available, using compile-time variables');
-      // No reportar esto como error, es esperado en producción web
+    // Configuración de compilación (config/*.json): no hay .env en ejecución.
+    debugPrint(AppConfig.buildMarker);
+    if (!kIsWeb) {
+      unawaited(crashlytics.setCustomKey('build', AppConfig.buildMarker));
     }
 
     // Firebase ya fue inicializado en main()
@@ -158,6 +159,10 @@ class _BFStayAppState extends State<BFStayApp> {
         crashlytics.recordError(e, s, reason: 'FCM initialization failed');
       }),
     );
+
+    // Registro de versión (report_app_version): como mucho una vez al día por
+    // usuario y versión; si falla se ignora.
+    AppVersionReporter.instance.start();
 
     // App Update: UpdateChecker espera internamente a esta inicialización
     // antes de comparar versiones, así que el update forzado sigue funcionando.

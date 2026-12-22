@@ -16,6 +16,8 @@ migrate_working_dir/
 .env
 .env.local
 .env.*.local
+# Configuraciones locales (p. ej. Cloud directo para medir latencia)
+config/local*.json
 
 # IntelliJ related
 *.iml

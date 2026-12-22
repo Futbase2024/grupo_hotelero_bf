@@ -1535,6 +1535,10 @@ class SFr extends S {
       'Certaines données ont un format non valide. Vérifiez-les.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'La photo du document d’un voyageur est manquante. Ajoutez-la et envoyez de nouveau le check-in.';
+
+  @override
   String get guest_traveller_load_error =>
       'Impossible de charger les données de l’enregistrement.';
 

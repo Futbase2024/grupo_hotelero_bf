@@ -7,6 +7,7 @@ import '../entities/guest_notification_entity.dart';
 import 'guest_home_event.dart';
 import 'guest_home_state.dart';
 import 'package:bf_stay/core/services/booking_access_guard.dart';
+import 'package:bf_stay/core/utils/perf_timer.dart';
 
 /// BLoC para la pantalla home del huésped
 class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
@@ -49,9 +50,15 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
       return;
     }
 
+    // Medida del arranque (solo fuera de release): la home empieza a cargar
+    PerfTimer.markOnceSinceStart(PerfTimer.homeStartMark);
+
     try {
       debugPrint('🏠 [GuestHomeBloc] Cargando booking: ${event.bookingId}');
-      final booking = await _repository.getBooking(event.bookingId!);
+      final booking = await PerfTimer.measure(
+        'carga_reserva',
+        () => _repository.getBooking(event.bookingId!),
+      );
 
       if (booking == null) {
         debugPrint('🏠 [GuestHomeBloc] Booking no encontrado');
@@ -67,6 +74,7 @@ class GuestHomeBloc extends Bloc<GuestHomeEvent, GuestHomeState> {
         notifications: _pendingNotifications,
         unreadNotificationsCount: _pendingUnreadCount,
       ));
+      PerfTimer.markOnceSinceStart(PerfTimer.homeLoadedMark);
     } catch (e, stackTrace) {
       debugPrint('❌ [GuestHomeBloc] Error cargando booking: $e');
       debugPrint('❌ [GuestHomeBloc] StackTrace: $stackTrace');

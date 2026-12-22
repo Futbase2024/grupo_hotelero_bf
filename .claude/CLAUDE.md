@@ -16,7 +16,13 @@
 |-------|-------|
 | **Nombre** | bf_stay |
 | **Project ID** | `qwepisgdqlmqfxwqkztz` |
-| **MCP** | `mcp__supabase-bf-stay__*` |
+| **MCP** | `mcp__supabase-ro-bfstay__*` (SOLO LECTURA, definido en `.mcp.json`) |
+
+### ⛔ Producción: SOLO LECTURAS
+
+- El único MCP permitido es `supabase-ro-bfstay` (`read_only=true`, limitado a este proyecto). Los servidores globales con escritura (`supabase`, `supabase-bf-stay`, `supabase-Futbase`, `supabase-carniceria`, `supabase-global-distribucion`, `claude_ai_Supabase`) están bloqueados con `deny` en `.claude/settings.json`.
+- **NUNCA** ejecutar SQL de escritura en producción: ni DDL ni DML, ni siquiera dentro de una transacción que se deshace (`BEGIN … ROLLBACK`, `DO $$ … RAISE EXCEPTION`).
+- Las migraciones, los ensayos con escritura, los despliegues de Edge Functions y las limpiezas de datos se le **entregan al usuario como SQL o comandos para que los ejecute él**.
 
 ### Uso del MCP de Supabase
 
@@ -24,8 +30,8 @@
 // Siempre usar el proyecto BF Stay con el ID:
 project_id: "qwepisgdqlmqfxwqkztz"
 
-// Ejemplo de consulta:
-mcp__supabase-bf-stay__execute_sql(
+// Ejemplo de consulta (solo lectura):
+mcp__supabase-ro-bfstay__execute_sql(
   project_id: "qwepisgdqlmqfxwqkztz",
   query: "SELECT * FROM properties LIMIT 10;"
 )

@@ -1530,6 +1530,10 @@ class SIt extends S {
       'Alcuni dati hanno un formato non valido. Controllali.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'Manca la foto del documento di un ospite. Aggiungila e invia di nuovo il check-in.';
+
+  @override
   String get guest_traveller_load_error =>
       'Impossibile caricare i dati della registrazione.';
 

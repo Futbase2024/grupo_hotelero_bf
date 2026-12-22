@@ -1540,6 +1540,10 @@ class SDe extends S {
       'Einige Daten haben ein ungültiges Format. Bitte prüfen Sie sie.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'Das Dokumentfoto eines Gastes fehlt. Fügen Sie es hinzu und senden Sie den Check-in erneut.';
+
+  @override
   String get guest_traveller_load_error =>
       'Die Registrierungsdaten konnten nicht geladen werden.';
 

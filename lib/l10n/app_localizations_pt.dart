@@ -1528,6 +1528,10 @@ class SPt extends S {
       'Alguns dados têm um formato inválido. Verifique-os.';
 
   @override
+  String get guest_traveller_error_missing_documents =>
+      'Falta a foto do documento de um hóspede. Adicione-a e envie novamente o check-in.';
+
+  @override
   String get guest_traveller_load_error =>
       'Não foi possível carregar os dados do registo.';
 

@@ -356,77 +356,14 @@ $listColumns,
   Future<AdminBookingEntity?> getBooking(String bookingId) async {
     try {
       debugPrint('📋 [getBooking] Consultando booking: $bookingId');
-      final data = await _client
-          .from('admin_bookings_dashboard')
-          .select()
-          .eq('booking_id', bookingId)
-          .maybeSingle();
-
-      if (data == null) {
-        debugPrint('📋 [getBooking] No se encontró booking');
-        return null;
-      }
-
-      debugPrint('📋 [getBooking] Datos recibidos, parseando entity...');
-
-      // Obtener las unidades asociadas a esta reserva con sus códigos e instrucciones
-      List<Map<String, dynamic>> unitsData = [];
-      try {
-        final bookingUnitsResponse = await _client
-            .from('booking_units')
-            .select('''
-              id,
-              unit_id,
-              units (
-                id,
-                name,
-                unit_type,
-                wifi_network,
-                wifi_password,
-                box_code,
-                access_instructions
-              )
-            ''')
-            .eq('booking_id', bookingId);
-
-        debugPrint('📋 [getBooking] Unidades encontradas: ${bookingUnitsResponse.length}');
-
-        for (final bu in bookingUnitsResponse) {
-          // La relación 'units' puede ser null, un Map, o una lista vacía
-          final rawUnits = bu['units'];
-          Map<String, dynamic>? unitData;
-
-          if (rawUnits is Map<String, dynamic>) {
-            unitData = rawUnits;
-          } else if (rawUnits is List && rawUnits.isNotEmpty) {
-            // Si es una lista, tomar el primer elemento
-            unitData = rawUnits.first as Map<String, dynamic>?;
-          }
-
-          if (unitData != null) {
-            unitsData.add({
-              'id': bu['id'],
-              'unit_id': bu['unit_id'],
-              'name': unitData['name'],
-              'unit_type': unitData['unit_type'],
-              'wifi_network': unitData['wifi_network'],
-              'wifi_password': unitData['wifi_password'],
-              'box_code': unitData['box_code'],
-              'access_instructions': unitData['access_instructions'],
-            });
-          }
-        }
-      } catch (e) {
-        debugPrint('⚠️ [getBooking] Error cargando unidades: $e');
-      }
-
-      // Añadir las unidades al data antes de parsear
-      data['units'] = unitsData;
-      data['total_units'] = unitsData.length;
-
-      final entity = AdminBookingEntity.fromJson(data);
-      debugPrint('📋 [getBooking] Entity creado: unitName=${entity.unitName}, units=${entity.units.length}');
-      return entity;
+      return await loadBookingConcurrently(
+        fetchBooking: () => _client
+            .from('admin_bookings_dashboard')
+            .select()
+            .eq('booking_id', bookingId)
+            .maybeSingle(),
+        fetchUnits: () => _fetchBookingUnits(bookingId),
+      );
     } on PostgrestException catch (e) {
       debugPrint('❌ [getBooking] PostgrestException: ${e.message}');
       debugPrint('❌ [getBooking] Code: ${e.code}');
@@ -437,6 +374,109 @@ $listColumns,
       debugPrint('❌ [getBooking] StackTrace: $stackTrace');
       rethrow;
     }
+  }
+
+  /// Carga la reserva y sus unidades **a la vez**: las unidades solo necesitan
+  /// el id de la reserva, así que no hace falta esperar a la vista (una ida y
+  /// vuelta menos en el arranque del huésped).
+  ///
+  /// Mismo resultado que en secuencia:
+  /// - si la reserva no existe (o RLS la oculta) devuelve `null`;
+  /// - si falla la reserva, el error se propaga;
+  /// - si fallan las unidades, la reserva se devuelve sin unidades.
+  @visibleForTesting
+  static Future<AdminBookingEntity?> loadBookingConcurrently({
+    required Future<Map<String, dynamic>?> Function() fetchBooking,
+    required Future<List<Map<String, dynamic>>> Function() fetchUnits,
+  }) async {
+    // Se lanza antes de esperar a la reserva. Los errores se capturan aquí
+    // mismo, así que nunca queda un error sin atender aunque la reserva falle.
+    Future<List<Map<String, dynamic>>> loadUnits() async {
+      try {
+        return await fetchUnits();
+      } catch (e) {
+        debugPrint('⚠️ [getBooking] Error cargando unidades: $e');
+        return <Map<String, dynamic>>[];
+      }
+    }
+
+    final unitsFuture = loadUnits();
+
+    final data = await fetchBooking();
+    if (data == null) {
+      debugPrint('📋 [getBooking] No se encontró booking');
+      return null;
+    }
+
+    debugPrint('📋 [getBooking] Datos recibidos, parseando entity...');
+    final unitsData = await unitsFuture;
+
+    // Añadir las unidades al data antes de parsear
+    final json = Map<String, dynamic>.of(data)
+      ..['units'] = unitsData
+      ..['total_units'] = unitsData.length;
+
+    final entity = AdminBookingEntity.fromJson(json);
+    debugPrint('📋 [getBooking] Entity creado: unitName=${entity.unitName}, units=${entity.units.length}');
+    return entity;
+  }
+
+  /// Unidades asociadas a una reserva con sus códigos e instrucciones
+  Future<List<Map<String, dynamic>>> _fetchBookingUnits(String bookingId) async {
+    final bookingUnitsResponse = await _client
+        .from('booking_units')
+        .select('''
+          id,
+          unit_id,
+          units (
+            id,
+            name,
+            unit_type,
+            wifi_network,
+            wifi_password,
+            box_code,
+            access_instructions
+          )
+        ''')
+        .eq('booking_id', bookingId);
+
+    debugPrint('📋 [getBooking] Unidades encontradas: ${bookingUnitsResponse.length}');
+    return bookingUnitsFromResponse(bookingUnitsResponse);
+  }
+
+  /// Convierte la respuesta de `booking_units` (con `units` incrustado) en la
+  /// lista que espera [AdminBookingEntity.fromJson].
+  @visibleForTesting
+  static List<Map<String, dynamic>> bookingUnitsFromResponse(
+    List<Map<String, dynamic>> bookingUnitsResponse,
+  ) {
+    final unitsData = <Map<String, dynamic>>[];
+    for (final bu in bookingUnitsResponse) {
+      // La relación 'units' puede ser null, un Map, o una lista vacía
+      final rawUnits = bu['units'];
+      Map<String, dynamic>? unitData;
+
+      if (rawUnits is Map<String, dynamic>) {
+        unitData = rawUnits;
+      } else if (rawUnits is List && rawUnits.isNotEmpty) {
+        // Si es una lista, tomar el primer elemento
+        unitData = rawUnits.first as Map<String, dynamic>?;
+      }
+
+      if (unitData != null) {
+        unitsData.add({
+          'id': bu['id'],
+          'unit_id': bu['unit_id'],
+          'name': unitData['name'],
+          'unit_type': unitData['unit_type'],
+          'wifi_network': unitData['wifi_network'],
+          'wifi_password': unitData['wifi_password'],
+          'box_code': unitData['box_code'],
+          'access_instructions': unitData['access_instructions'],
+        });
+      }
+    }
+    return unitsData;
   }
 
   // EF devuelve: { success, booking: {...}, email_sent, email_result }

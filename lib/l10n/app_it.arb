@@ -1453,6 +1453,7 @@
   "guest_traveller_error_incomplete": "Nella registrazione mancano dati o firme.",
   "guest_traveller_error_not_allowed": "Per questa prenotazione il modulo di registrazione non è attivo. Contatta la struttura.",
   "guest_traveller_error_invalid_data": "Alcuni dati hanno un formato non valido. Controllali.",
+  "guest_traveller_error_missing_documents": "Manca la foto del documento di un ospite. Aggiungila e invia di nuovo il check-in.",
   "guest_traveller_load_error": "Impossibile caricare i dati della registrazione.",
   "guest_traveller_retry": "Riprova",
   "admin_booking_validate_button": "Valida",

@@ -111,6 +111,9 @@ extension TravellerL10n on S {
         return guest_traveller_error_incomplete;
       case 'not_allowed':
         return guest_traveller_error_not_allowed;
+      // submit_guest_checkin: falta la foto del documento de algún huésped
+      case 'missing_guest_documents':
+        return guest_traveller_error_missing_documents;
       default:
         if (code.startsWith('invalid_') ||
             code == 'value_too_long' ||

@@ -1466,6 +1466,7 @@
   "guest_traveller_error_incomplete": "Some details or signatures are missing from the registration.",
   "guest_traveller_error_not_allowed": "This booking does not have the registration form enabled. Please contact the accommodation.",
   "guest_traveller_error_invalid_data": "Some details have an invalid format. Please check them.",
+  "guest_traveller_error_missing_documents": "A guest's document photo is missing. Add it and submit the check-in again.",
   "guest_traveller_load_error": "Could not load the registration details.",
   "guest_traveller_retry": "Retry",
   "admin_booking_validate_button": "Validate",
