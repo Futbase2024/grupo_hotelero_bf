@@ -148,6 +148,8 @@ Uso: `./build_and_verify.sh android|ios|web|all`. Tiene que fallar (exit ≠ 0) 
   propiedad) y motivo de la pérdida de acceso (`code_regenerated` / `revoked` / `other_device`),
   según `guest_multi_device_plan.md`. Hay que partir del `claim_booking_by_code` de
   **20261220150000**, que es el que está hoy en producción.
+  Antes que todo eso, la primera tarea de la 1.0.59: crear el router una sola vez y liberarlo en
+  `dispose` (fallo `Provider._inheritedElementOf` de Crashlytics), ver la sección 5.
 
 ### 2.5 Orden de despliegue de la 1.0.58
 
@@ -326,6 +328,28 @@ Añadido durante C1 (decisión 2026-12-21):
 - [x] D2 Registro de viajeros: el error `missing_guest_documents` (falta la foto del documento,
       guarda de `submit_guest_checkin`) mostraba "Revisa tu conexión". Ahora tiene mensaje propio
       en los 6 idiomas (`guest_traveller_error_missing_documents`) y test.
+- [ ] 1.0.59, **primera tarea** (decidido 2026-12-22; Crashlytics):
+      `Provider._inheritedElementOf` "Null check operator used on a null value" (1.0.17–1.0.54, 102 eventos, 3 usuarios, recurrente; nada de
+      1.0.56/1.0.58 todavía, pero llevan poco tiempo). Es un `context.read/watch` sobre un
+      `context` ya desmontado (en release, `State.context`/`Element.widget` hacen `!`). El código
+      no ha cambiado en esto desde la 1.0.54, así que **puede seguir pasando en la 1.0.58**.
+      Causa principal sospechada, `lib/main.dart:216-221`: `AppRouter.createRouter(authBloc)` va
+      dentro de un `Builder` que hace `watch` de `ThemeCubit` y `LocaleCubit`. Los dos cubits
+      emiten al arrancar si hay preferencia guardada (`_loadThemePreference`,
+      `_loadLocalePreference`), así que quien eligió idioma o tema distinto del de por defecto
+      recibe en **cada arranque** un `GoRouter` nuevo (mismo `rootNavigatorKey`). Se desmonta todo
+      el árbol de pantallas con su trabajo asíncrono a medias. El router viejo y su
+      `GoRouterRefreshStream` no se liberan: quedan suscritos a `authBloc.stream`, y cada cambio
+      de idioma o tema deja uno más. Encaja con el rango: el `watch` del idioma entró en la 1.0.18.
+      Arreglo: crear el router una vez (en el `State`, tras crear `AuthBloc`) y liberarlo en
+      `dispose`, con un test de widget que cambie idioma/tema y compruebe que la ruta y las
+      pantallas se mantienen.
+      Secundarios (revisar en el mismo paso): `alojamiento_detail_screen.dart:24`
+      (`addPostFrameCallback` con `context.read` dentro de un `build` de `StatelessWidget`, se
+      programa en cada build y no comprueba `context.mounted`); `app_update_wrapper.dart:28`
+      (`GoRouter.of(context)` en `dispose`); `bookings_tab.dart:607` (diálogo que usa el `context`
+      de la pestaña, solo admin). Antes de cerrarlo, mirar en Crashlytics los frames de debajo de
+      `_inheritedElementOf` y el rol y la pantalla de los 3 usuarios.
 - [ ] 1.0.59: aviso previo en "Revisión y firma" si falta la foto del documento de algún huésped,
       antes de pulsar Enviar (igual que con las firmas).
 - [x] D3 Fotos por nombre: la unidad se llama "Apartamento BF Jacuzzi Jerez" y la app buscaba
